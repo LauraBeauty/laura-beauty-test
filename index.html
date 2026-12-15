@@ -126,7 +126,8 @@
   </main>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzSHz7uZyDX4IVhgS0DULOlENKy0LjtdmTSuwLBB0D7LZi2a4JkjEsSqnRl-bxkZdWajw/exec';
+    const API_URL =
+      'https://script.google.com/macros/s/AKfycbzSHz7uZyDX4IVhgS0DULOlENKy0LjtdmTSuwLBB0D7LZi2a4JkjEsSqnRl-bxkZdWajw/exec';
 
     async function testServer() {
       const status = document.getElementById('serverStatus');
@@ -145,26 +146,55 @@
 
         const data = await response.json();
 
-        if (data.status === 'ok') {
-          status.textContent = '🟢 Serveur connecté ♡';
-        } else {
-          status.textContent = '🔴 Réponse serveur inattendue.';
-        }
+        status.textContent = data.status === 'ok'
+          ? '🟢 Serveur connecté ♡'
+          : '🔴 Réponse serveur inattendue.';
 
       } catch (error) {
-        status.textContent = '🔴 Communication serveur impossible.';
+        status.textContent =
+          '🔴 Communication serveur impossible.';
       }
     }
 
-    function handleCredentialResponse(response) {
+    async function handleCredentialResponse(response) {
       const status = document.getElementById('status');
 
-      if (response && response.credential) {
+      if (!response || !response.credential) {
+        status.textContent = '🔴 Connexion Google échouée.';
+        return;
+      }
+
+      status.textContent = '🔐 Vérification de ton identité...';
+
+      try {
+        const body = new URLSearchParams();
+        body.set('credential', response.credential);
+
+        const result = await fetch(API_URL, {
+          method: 'POST',
+          body: body,
+          redirect: 'follow',
+          credentials: 'omit',
+          cache: 'no-store'
+        });
+
+        if (!result.ok) {
+          throw new Error('Erreur HTTP');
+        }
+
+        const data = await result.json();
+
+        if (data.status === 'ok') {
+          status.textContent =
+            '🟢 Identité vérifiée. Bienvenue Laura ♡';
+        } else {
+          status.textContent =
+            '🔴 ' + (data.message || 'Accès non autorisé.');
+        }
+
+      } catch (error) {
         status.textContent =
-          'Connexion Google reçue ♡ Vérification serveur à venir.';
-      } else {
-        status.textContent =
-          'La connexion a échoué. Réessaie.';
+          '🔴 Impossible de vérifier ton identité.';
       }
     }
 
