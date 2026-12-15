@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -318,7 +317,26 @@
       padding: 12px 25px;
       margin-top: 12px;
     }
-  </style>
+  
+    .client-panel { padding-bottom: 15px; }
+    .client-panel h2 { margin: 20px 0 8px; }
+    .client-panel input, .client-panel textarea, .client-panel select { width:100%; padding:13px; border:1px solid #d6b7c3; border-radius:12px; background:var(--blanc); color:var(--texte); font:inherit; font-size:16px; }
+    .client-panel label { display:block; margin:12px 0 5px; font-size:13px; font-weight:bold; }
+    .client-panel .primary { background:var(--rose); color:white; border:0; border-radius:13px; padding:13px 16px; font-size:14px; }
+    .client-panel .secondary { background:transparent; color:var(--rose); border:1px solid var(--rose); border-radius:13px; padding:12px; }
+    .client-toolbar { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:16px 0; }
+    .client-card { display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:0; background:var(--blanc); color:var(--texte); border-radius:18px; padding:16px; margin:10px 0; font-size:15px; }
+    .client-card small { display:block; margin-top:5px; color:var(--rose); }
+    .avatar { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; background:var(--fond); border-radius:50%; font-weight:bold; }
+    .client-block { background:var(--blanc); border-radius:18px; padding:16px; margin:12px 0; overflow-wrap:anywhere; }
+    .client-block h3 { margin:0 0 10px; font-size:16px; }
+    .client-block p { font-size:14px; white-space:pre-wrap; }
+    .stamps { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:12px 0; }
+    .stamp { display:grid; place-items:center; aspect-ratio:1; border:1px solid #d6b7c3; border-radius:50%; color:var(--rose); }
+    .stamp.filled { background:var(--rose); color:white; }
+    .demo-note { font-size:12px; line-height:1.5; }
+    .photo-preview { width:100%; max-height:260px; object-fit:contain; border-radius:12px; margin-top:8px; }
+    </style>
 </head>
 
 <body>
@@ -447,7 +465,8 @@
 
       </header>
 
-      <p class="date" id="today"></p>
+      <div id="homeContent">
+<p class="date" id="today"></p>
 
       <div class="welcome-card">
         <h2>Bienvenue dans ton univers ♡</h2>
@@ -536,10 +555,28 @@
         Laura Beauty Pro ♡ • Version de test
       </p>
 
+      </div>
+      <section id="clientsPanel" class="client-panel" hidden>
+        <button class="secondary" onclick="showHome()">‹ Accueil</button>
+        <h2>Mes clientes ♡</h2>
+        <p class="demo-note">Mode test : données fictives, conservées uniquement pendant cette session. Ne saisis aucune donnée ou photo réelle.</p>
+        <div id="clientListView">
+          <div class="client-toolbar"><strong id="clientCount"></strong><button class="primary" onclick="newClient()">+ Nouvelle cliente</button></div>
+          <input id="clientSearch" type="search" placeholder="Rechercher une cliente…" aria-label="Rechercher une cliente" oninput="renderClients()">
+          <div id="clientList"></div>
+        </div>
+        <form id="clientForm" class="client-block" hidden>
+          <h3>Nouvelle cliente</h3>
+          <label for="clientName">Prénom et nom fictifs</label><input id="clientName" required maxlength="60">
+          <label for="clientService">Prestation habituelle</label><select id="clientService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select>
+          <div class="client-toolbar"><button type="button" class="secondary" onclick="showClients()">Annuler</button><button class="primary" type="submit">Créer la fiche</button></div>
+        </form>
+        <div id="clientDetail" hidden></div>
+      </section>
       <nav class="bottom-nav" aria-label="Navigation">
 
         <button class="nav-button"
-          onclick="window.scrollTo({top:0,behavior:'smooth'})">
+          onclick="showHome()">
           <svg class="icon"><use href="#i-home"/></svg>
           Accueil
         </button>
@@ -744,12 +781,31 @@
         return;
       }
 
+      if (name === 'Mes clientes') { showClients(); return; }
       document.getElementById('moduleTitle').textContent =
         name;
 
       document.getElementById('moduleDialog').showModal();
 
     }
+
+
+    let demoClients = [
+      {id:1,name:'Emma Test',service:'Ongles',visits:4,rewards:0,history:['Retouche gel — exemple'],notes:'Gel de construction — exemple',photos:[]},
+      {id:2,name:'Julie Test',service:'Cils',visits:2,rewards:1,history:['Pose mixte — exemple'],notes:'Mapping — exemple',photos:[]},
+      {id:3,name:'Lina Test',service:'Ongles et cils',visits:0,rewards:0,history:[],notes:'',photos:[]}
+    ];
+    let nextClientId=4;
+    function el(id){return document.getElementById(id);}
+    function showHome(){if(!connected)return;el('clientsPanel').hidden=true;el('homeContent').hidden=false;window.scrollTo(0,0);}
+    function showClients(){if(!connected)return;el('homeContent').hidden=true;el('clientsPanel').hidden=false;el('clientListView').hidden=false;el('clientForm').hidden=true;el('clientDetail').hidden=true;renderClients();window.scrollTo(0,0);}
+    function renderClients(){if(!connected)return;const q=el('clientSearch').value.trim().toLocaleLowerCase('fr');const list=el('clientList');list.replaceChildren();el('clientCount').textContent=demoClients.length+' cliente(s) test';const matches=demoClients.filter(c=>c.name.toLocaleLowerCase('fr').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));for(const c of matches){const b=document.createElement('button');b.className='client-card';const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=c.name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const t=document.createElement('span');t.textContent=c.name;const small=document.createElement('small');small.textContent=c.service+' • '+c.visits+'/9 tampons';t.append(small);b.append(avatar,t);b.onclick=()=>showClient(c.id);list.append(b);}if(!matches.length)list.textContent='Aucune cliente trouvée.';}
+    function newClient(){if(!connected)return;el('clientListView').hidden=true;el('clientDetail').hidden=true;el('clientForm').hidden=false;el('clientForm').reset();el('clientName').focus();}
+    el('clientForm').addEventListener('submit',e=>{e.preventDefault();if(!connected)return;const name=el('clientName').value.trim();if(!name)return;const c={id:nextClientId++,name,service:el('clientService').value,visits:0,rewards:0,history:[],notes:'',photos:[]};demoClients.push(c);el('clientSearch').value='';showClient(c.id);});
+    function showClient(id){if(!connected)return;const c=demoClients.find(x=>x.id===id);if(!c)return;el('clientListView').hidden=true;el('clientForm').hidden=true;const d=el('clientDetail');d.hidden=false;d.innerHTML=`<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div><h2 id="detailName"></h2><p id="detailService"></p><div class="client-block"><h3>Fidélité ♡</h3><div id="detailStamps" class="stamps"></div><p id="detailRewards"></p><p class="demo-note">Aperçu uniquement : aucune modification de la carte réelle.</p></div><div class="client-block"><h3>Historique des prestations</h3><div id="detailHistory"></div><label for="historyInput">Nouvelle prestation fictive</label><input id="historyInput" maxlength="120" placeholder="Ex. Retouche gel"><button class="primary" id="addHistory" style="margin-top:10px">Ajouter</button></div><div class="client-block"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status"></p></div><div class="client-block"><h3>Photos des poses</h3><label for="photoType">Type de photo</label><select id="photoType"><option>Avant</option><option>Après</option></select><label for="photoInput">Image de démonstration uniquement</label><input id="photoInput" type="file" accept="image/*"><p class="demo-note">Maximum 5 images de 5 Mo, non envoyées au serveur.</p><div id="detailPhotos"></div></div>`;
+    el('detailName').textContent=c.name;el('detailService').textContent=c.service;el('backClients').onclick=showClients;for(let i=0;i<10;i++){const stamp=document.createElement('span');stamp.className='stamp'+(i<c.visits?' filled':'');stamp.textContent=i===9?'10 €':i<c.visits?'✓':String(i+1);el('detailStamps').append(stamp);}el('detailRewards').textContent=c.visits+'/9 tampons • '+c.rewards+' récompense(s) parrainage';
+    function history(){const h=el('detailHistory');h.replaceChildren();for(const item of c.history){const p=document.createElement('p');p.textContent=item;h.append(p);}if(!c.history.length)h.textContent='Aucune prestation enregistrée.';}history();el('addHistory').onclick=()=>{const v=el('historyInput').value.trim();if(v){c.history.unshift(v+' — '+new Date().toLocaleDateString('fr-BE'));el('historyInput').value='';history();}};el('technicalNotes').value=c.notes;el('saveNotes').onclick=()=>{c.notes=el('technicalNotes').value;el('noteStatus').textContent='Notes enregistrées pour cette session ♡';};
+    function photos(){const p=el('detailPhotos');p.replaceChildren();for(const photo of c.photos){const label=document.createElement('p');label.textContent=photo.type;const img=document.createElement('img');img.className='photo-preview';img.src=photo.url;img.alt='Photo de démonstration '+photo.type;const b=document.createElement('button');b.className='secondary';b.textContent='Retirer';b.onclick=()=>{URL.revokeObjectURL(photo.url);c.photos=c.photos.filter(x=>x!==photo);photos();};p.append(label,img,b);}}photos();el('photoInput').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>5*1024*1024||c.photos.length>=5){alert('Image non acceptée ou limite atteinte.');e.target.value='';return;}c.photos.push({type:el('photoType').value,url:URL.createObjectURL(f)});e.target.value='';photos();};window.scrollTo(0,0);}
 
     function logout() {
 
