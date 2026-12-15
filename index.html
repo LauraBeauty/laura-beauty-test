@@ -69,7 +69,7 @@
       margin-top: 20px;
     }
 
-    #status {
+    #status, #serverStatus {
       font-size: 14px;
       overflow-wrap: anywhere;
     }
@@ -114,6 +114,10 @@
 
       <p id="status" role="status" aria-live="polite"></p>
 
+      <p id="serverStatus" role="status" aria-live="polite">
+        Connexion au serveur en cours...
+      </p>
+
     </section>
 
     <p class="footer">Laura Beauty • Nails & Lashes</p>
@@ -122,6 +126,36 @@
   </main>
 
   <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzSHz7uZyDX4IVhgS0DULOlENKy0LjtdmTSuwLBB0D7LZi2a4JkjEsSqnRl-bxkZdWajw/exec';
+
+    async function testServer() {
+      const status = document.getElementById('serverStatus');
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'GET',
+          redirect: 'follow',
+          credentials: 'omit',
+          cache: 'no-store'
+        });
+
+        if (!response.ok) {
+          throw new Error('Erreur HTTP');
+        }
+
+        const data = await response.json();
+
+        if (data.status === 'ok') {
+          status.textContent = '🟢 Serveur connecté ♡';
+        } else {
+          status.textContent = '🔴 Réponse serveur inattendue.';
+        }
+
+      } catch (error) {
+        status.textContent = '🔴 Communication serveur impossible.';
+      }
+    }
+
     function handleCredentialResponse(response) {
       const status = document.getElementById('status');
 
@@ -133,6 +167,8 @@
           'La connexion a échoué. Réessaie.';
       }
     }
+
+    testServer();
   </script>
 
 </body>
