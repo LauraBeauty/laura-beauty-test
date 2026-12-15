@@ -7,13 +7,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Laura Beauty Pro">
   <meta name="theme-color" content="#946074">
+
   <link rel="apple-touch-icon" href="pro-icon.png">
   <link rel="manifest" href="manifest.json">
+
   <title>Laura Beauty Pro</title>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -21,32 +30,110 @@
       color: #946074;
       font-family: Arial, sans-serif;
       text-align: center;
+      padding: 20px;
     }
+
+    main {
+      width: 100%;
+      max-width: 400px;
+    }
+
     .logo {
       width: 110px;
       height: 110px;
-      border: 2px solid #946074;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
+      border-radius: 24px;
+      display: block;
       margin: auto;
-      font-size: 42px;
-      font-weight: bold;
+      object-fit: contain;
     }
+
     h1 {
       font-size: 26px;
     }
+
     p {
       font-size: 16px;
     }
+
+    .login {
+      background: #fffaf9;
+      border-radius: 24px;
+      padding: 24px 16px;
+      margin-top: 30px;
+      box-shadow: 0 6px 25px #79505e12;
+    }
+
+    .google-button {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    #status {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .footer {
+      font-size: 12px;
+      margin-top: 25px;
+    }
   </style>
 </head>
+
 <body>
   <main>
-    <div class="logo">LB</div>
+
+    <img class="logo" src="pro-icon.png" alt="Laura Beauty Pro">
+
     <h1>Laura Beauty Pro</h1>
     <p>Ton espace professionnel ♡</p>
-    <p>Version de test</p>
+
+    <section class="login">
+
+      <h2>Bienvenue Laura ♡</h2>
+
+      <p>Connecte-toi à ton espace professionnel.</p>
+
+      <div id="g_id_onload"
+        data-client_id="631548516507-ofao4t0nupfhm2cii3vbuhh8nsrp5cvo.apps.googleusercontent.com"
+        data-callback="handleCredentialResponse"
+        data-auto_prompt="false">
+      </div>
+
+      <div class="google-button">
+        <div class="g_id_signin"
+          data-type="standard"
+          data-shape="pill"
+          data-theme="outline"
+          data-text="signin_with"
+          data-size="large"
+          data-logo_alignment="left">
+        </div>
+      </div>
+
+      <p id="status" role="status" aria-live="polite"></p>
+
+    </section>
+
+    <p class="footer">Laura Beauty • Nails & Lashes</p>
+    <p class="footer">Version de test</p>
+
   </main>
+
+  <script>
+    function handleCredentialResponse(response) {
+      const status = document.getElementById('status');
+
+      if (response && response.credential) {
+        status.textContent =
+          'Connexion Google reçue ♡ Vérification serveur à venir.';
+      } else {
+        status.textContent =
+          'La connexion a échoué. Réessaie.';
+      }
+    }
+  </script>
+
 </body>
 </html>
