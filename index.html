@@ -336,6 +336,16 @@
     .stamp.filled { background:var(--rose); color:white; }
     .demo-note { font-size:12px; line-height:1.5; }
     button:disabled { opacity:.5; cursor:wait; }
+    .history-entry { border-top:1px solid #e8cfd8; padding:14px 0 8px; text-align:left; }
+    .history-entry strong { display:block; font-size:15px; }
+    .history-date { font-size:13px; color:var(--rose); margin:4px 0; }
+    .history-entry p { margin:8px 0; }
+    .history-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .history-actions button { padding:9px 13px !important; }
+    #historyEditor { border:1px solid #d6b7c3; border-radius:14px; padding:14px; margin:14px 0; text-align:left; }
+    #historyEditor label { text-align:left; }
+    #historyEditor button { margin-top:10px; }
+    #historyStatus { font-size:13px; line-height:1.5; }
     .photo-preview { width:100%; max-height:260px; object-fit:contain; border-radius:12px; margin-top:8px; }
     </style>
 </head>
@@ -560,7 +570,7 @@
       <section id="clientsPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
         <h2>Mes clientes ♡</h2>
-        <p class="demo-note">Mode test : les fiches et notes fictives sont enregistrées dans la base de test. N’utilise aucune donnée ou photo réelle.</p>
+        <p class="demo-note">Mode test : fiches, notes et prestations fictives sont enregistrées dans la base de test. N’utilise aucune donnée ou photo réelle.</p>
         <div id="clientListView">
           <div class="client-toolbar"><strong id="clientCount"></strong><button id="newClientButton" class="primary" onclick="newClient()">+ Nouvelle cliente</button></div>
           <input id="clientSearch" type="search" placeholder="Rechercher une cliente…" aria-label="Rechercher une cliente" oninput="renderClients()">
@@ -845,7 +855,7 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #dashboard .nav-button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #dashboard .nav-button').forEach(b => {
         b.disabled = value;
       });
       if (!value) el('newClientButton').disabled = !listReady;
@@ -960,7 +970,7 @@
       if (!c) return;
       view = 'detail';
       selected = id;
-      if (!temporary.has(id)) temporary.set(id,{history:[],photos:[]});
+      if (!temporary.has(id)) temporary.set(id,{photos:[]});
       const demo = temporary.get(id);
       el('clientListView').hidden = true;
       el('clientForm').hidden = true;
@@ -969,7 +979,21 @@
       d.innerHTML = `<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div>
         <h2 id="detailName"></h2><p id="detailService"></p>
         <div class="client-block"><h3>Fidélité ♡</h3><div id="detailStamps" class="stamps"></div><p class="demo-note">Aperçu : pas encore relié au Beauty Club. Aucun solde réel affiché.</p></div>
-        <div class="client-block"><h3>Historique des prestations</h3><p class="demo-note">Démonstration temporaire : les prestations disparaissent après fermeture de la session.</p><div id="detailHistory"></div><label for="historyInput">Nouvelle prestation fictive</label><input id="historyInput" maxlength="120" placeholder="Ex. Retouche gel"><button class="primary" id="addHistory" style="margin-top:10px">Ajouter</button></div>
+        <div class="client-block">
+          <h3>Historique des prestations</h3>
+          <div class="client-toolbar"><button type="button" class="primary" id="newHistory">+ Nouvelle prestation</button><button type="button" class="secondary" id="refreshHistory">Actualiser</button></div>
+          <p id="historyStatus" role="status" aria-live="polite"></p>
+          <form id="historyEditor" hidden>
+            <h4 id="historyFormTitle">Nouvelle prestation</h4>
+            <label for="historyDate">Date de la prestation</label><input id="historyDate" type="date" min="2000-01-01" required>
+            <label for="historyInput">Prestation réalisée</label><input id="historyInput" maxlength="120" placeholder="Ex. Retouche gel" required>
+            <label for="historyNotes">Produits utilisés et notes de cette pose</label><textarea id="historyNotes" rows="4" maxlength="2000" placeholder="Ex. Gel Beautilux, nude Canni, forme amande"></textarea>
+            <p class="demo-note">Données de test uniquement.</p>
+            <button type="submit" class="primary" id="addHistory">Enregistrer la prestation</button>
+            <button type="button" class="secondary" id="cancelHistory">Annuler</button>
+          </form>
+          <div id="detailHistory"></div>
+        </div>
         <div class="client-block"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose fictifs</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status" aria-live="polite"></p></div>
         <div class="client-block"><h3>Photos des poses</h3><label for="photoType">Type de photo</label><select id="photoType"><option>Avant</option><option>Après</option></select><label for="photoInput">Image de démonstration uniquement</label><input id="photoInput" type="file" accept="image/*"><p class="demo-note">Maximum 5 images de 5 Mo, non envoyées au serveur et temporaires.</p><div id="detailPhotos"></div></div>
         <div class="client-block"><h3>Modifier la fiche</h3><label for="editName">Nom fictif</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche test</button></div>`;
@@ -984,20 +1008,152 @@
         stamp.textContent=i===9?'10 €':String(i+1);
         el('detailStamps').append(stamp);
       }
-      function history() {
-        const h=el('detailHistory');
-        h.replaceChildren();
-        for(const item of demo.history){
-          const p=document.createElement('p');p.textContent=item;h.append(p);
-        }
-        if(!demo.history.length)h.textContent='Aucune prestation de démonstration.';
+      let prestations = [];
+      let editingPrestation = null;
+      let historyReady = false;
+
+      function todayBelgium() {
+        const parts = new Intl.DateTimeFormat('fr-BE',{
+          timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'
+        }).formatToParts(new Date());
+        const part = key => parts.find(p=>p.type===key).value;
+        return part('year')+'-'+part('month')+'-'+part('day');
       }
-      history();
-      el('addHistory').onclick=()=>{
-        if(pending)return;
-        const v=el('historyInput').value.trim();
-        if(v){demo.history.unshift(v+' — '+new Date().toLocaleDateString('fr-BE'));el('historyInput').value='';history();}
-      };
+
+      function displayDate(value) {
+        const parts = String(value || '').slice(0,10).split('-');
+        return parts.length===3 ? parts[2]+'/'+parts[1]+'/'+parts[0] : String(value||'');
+      }
+
+      function historyStatus(message) {
+        el('historyStatus').textContent = message;
+      }
+
+      function renderHistory() {
+        const h = el('detailHistory');
+        h.replaceChildren();
+        const sorted = [...prestations].sort((a,b)=>
+          String(b.prestation_date).localeCompare(String(a.prestation_date)) ||
+          String(b.id).localeCompare(String(a.id))
+        );
+        for(const item of sorted) {
+          const card = document.createElement('article');
+          card.className = 'history-entry';
+          const title = document.createElement('strong');
+          title.textContent = item.service;
+          const date = document.createElement('p');
+          date.className = 'history-date';
+          date.textContent = displayDate(item.prestation_date);
+          card.append(title,date);
+          if(item.notes) {
+            const notes = document.createElement('p');
+            notes.textContent = item.notes;
+            card.append(notes);
+          }
+          const actions = document.createElement('div');
+          actions.className = 'history-actions';
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.className = 'secondary';
+          edit.textContent = 'Modifier';
+          edit.onclick = () => openHistoryEditor(item);
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'secondary';
+          del.textContent = 'Supprimer';
+          del.onclick = () => deleteHistory(item.id);
+          actions.append(edit,del);
+          card.append(actions);
+          h.append(card);
+        }
+        if(!prestations.length && historyReady) {
+          h.textContent = 'Aucune prestation enregistrée.';
+        }
+      }
+
+      async function loadHistory(message='') {
+        if(!connected || selected!==id || pending) return;
+        historyReady = false;
+        el('detailHistory').replaceChildren();
+        historyStatus('Chargement de l’historique…');
+        setPending(true);
+        try {
+          const data = await api('listPrestations',{clientId:id});
+          if(!Array.isArray(data.prestations)) throw new Error('Historique reçu invalide.');
+          prestations = data.prestations.map(p=>({
+            id:String(p.id), service:String(p.service||''),
+            prestation_date:String(p.prestation_date||''),
+            notes:String(p.notes||'')
+          }));
+          historyReady = true;
+          renderHistory();
+          historyStatus(message);
+        } catch(e) {
+          if(connected && selected===id) historyStatus((message?message+' ':'')+(e.message||'Historique indisponible.')+' Actualise pour réessayer.');
+        } finally {setPending(false);}
+      }
+
+      function openHistoryEditor(item=null) {
+        if(pending || !connected || selected!==id) return;
+        editingPrestation = item ? item.id : null;
+        el('historyFormTitle').textContent = item?'Modifier la prestation':'Nouvelle prestation';
+        el('addHistory').textContent = item?'Enregistrer les modifications':'Enregistrer la prestation';
+        el('historyDate').value = item?item.prestation_date.slice(0,10):todayBelgium();
+        el('historyInput').value = item?item.service:'';
+        el('historyNotes').value = item?item.notes:'';
+        el('historyEditor').hidden=false;
+        historyStatus('');
+        el('historyInput').focus();
+      }
+
+      function closeHistoryEditor() {
+        editingPrestation=null;
+        el('historyEditor').hidden=true;
+        el('historyEditor').reset();
+      }
+
+      el('newHistory').onclick=()=>openHistoryEditor();
+      el('cancelHistory').onclick=()=>{if(!pending)closeHistoryEditor();};
+      el('refreshHistory').onclick=()=>loadHistory();
+
+      el('historyEditor').addEventListener('submit',async e=>{
+        e.preventDefault();
+        if(pending || !connected || selected!==id)return;
+        const service=el('historyInput').value.trim();
+        const date=el('historyDate').value;
+        const notes=el('historyNotes').value.trim();
+        if(!service || !date){historyStatus('Indique le type et la date de la prestation.');return;}
+        const modifying=editingPrestation!==null;
+        const values={clientId:id,service,date,notes};
+        if(modifying)values.id=editingPrestation;
+        setPending(true);
+        historyStatus('Enregistrement…');
+        let saved=false;
+        try{
+          await api(modifying?'updatePrestation':'createPrestation',values);
+          closeHistoryEditor();
+          saved=true;
+        }catch(e){
+          if(connected && selected===id) historyStatus((e.message||'Enregistrement impossible.')+' Vérifie l’historique avant de réessayer.');
+        }finally{setPending(false);}
+        if(saved&&connected&&selected===id)await loadHistory('Prestation enregistrée ♡');
+      });
+
+      async function deleteHistory(prestationId){
+        if(pending || !connected || selected!==id)return;
+        if(!confirm('Supprimer définitivement cette prestation test ?'))return;
+        setPending(true);
+        historyStatus('Suppression…');
+        let deleted=false;
+        try{
+          await api('deletePrestation',{id:prestationId,clientId:id,confirm:'yes'});
+          if(editingPrestation===prestationId)closeHistoryEditor();
+          deleted=true;
+        }catch(e){
+          if(connected && selected===id)historyStatus(e.message||'Suppression impossible.');
+        }finally{setPending(false);}
+        if(deleted&&connected&&selected===id)await loadHistory('Prestation supprimée.');
+      }
       el('technicalNotes').value=c.notes;
       async function save(kind) {
         if(pending || selected!==id)return;
@@ -1020,7 +1176,7 @@
       el('saveNotes').onclick=()=>save('notes');
       el('saveClient').onclick=()=>save('edit');
       el('deleteClient').onclick=async()=>{
-        if(pending||!confirm('Supprimer définitivement la fiche test de '+c.name+' ?'))return;
+        if(pending||!confirm('Supprimer définitivement la fiche test de '+c.name+' et son historique de prestations ?'))return;
         setPending(true);
         let deleted=false;
         try{
@@ -1052,6 +1208,7 @@
         e.target.value='';photos();
       };
       window.scrollTo(0,0);
+      return loadHistory();
     }
 
     function logout() {
