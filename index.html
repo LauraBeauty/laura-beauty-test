@@ -346,6 +346,14 @@
     #historyEditor label { text-align:left; }
     #historyEditor button { margin-top:10px; }
     #historyStatus { font-size:13px; line-height:1.5; }
+    .drive-panel {background:var(--blanc);border-radius:18px;padding:14px;margin:12px 0;color:var(--texte);text-align:left;}
+    .drive-panel h3 {margin:0 0 7px;font-size:15px;}
+    .drive-panel p {margin:6px 0;font-size:13px;overflow-wrap:anywhere;}
+    .drive-panel button {font:inherit;font-size:13px;border:0;border-radius:12px;padding:11px 14px;background:var(--rose);color:white;margin:6px 4px 0 0;}
+    .drive-panel button.secondary {background:var(--fond);color:var(--texte);}
+    .photo-card {border-top:1px solid #e8cfd8;padding:14px 0;text-align:left;}
+    .photo-card strong {font-size:14px;}
+    #photoStatus,#selectedPhoto {overflow-wrap:anywhere;}
     .photo-preview { width:100%; max-height:260px; object-fit:contain; border-radius:12px; margin-top:8px; }
     </style>
 </head>
@@ -476,6 +484,13 @@
 
       </header>
 
+      <section class="drive-panel" id="drivePanel">
+        <h3>Google Drive • Photos privées</h3>
+        <p id="driveStatus" role="status" aria-live="polite">Connecte Google Drive pour enregistrer et consulter les photos.</p>
+        <p id="driveQuota" hidden></p>
+        <button type="button" id="connectDrive">Connecter Google Drive</button>
+        <button type="button" class="secondary" id="disconnectDrive" hidden>Fermer l’accès Drive</button>
+      </section>
       <div id="homeContent">
 <p class="date" id="today"></p>
 
@@ -570,7 +585,7 @@
       <section id="clientsPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
         <h2>Mes clientes ♡</h2>
-        <p class="demo-note">Mode test : fiches, notes et prestations fictives sont enregistrées dans la base de test. N’utilise aucune donnée ou photo réelle.</p>
+        <p class="demo-note">Mode test : fiches, notes et prestations fictives sont enregistrées dans la base de test. Les photos de test sont stockées dans Drive. N’utilise aucune donnée ou photo réelle.</p>
         <div id="clientListView">
           <div class="client-toolbar"><strong id="clientCount"></strong><button id="newClientButton" class="primary" onclick="newClient()">+ Nouvelle cliente</button></div>
           <input id="clientSearch" type="search" placeholder="Rechercher une cliente…" aria-label="Rechercher une cliente" oninput="renderClients()">
@@ -808,16 +823,235 @@
     let pending = false;
     let view = 'home';
     let selected = null;
-    const temporary = new Map();
+
 
     function el(id) { return document.getElementById(id); }
+    // Google Drive : autorisation distincte, limitée et temporaire.
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    const DRIVE_CLIENT_ID = '631548516507-ofao4t0nupfhm2cii3vbuhh8nsrp5cvo.apps.googleusercontent.com';
+    const DRIVE_EMAIL = 'bylaura.beautyclub@gmail.com';
+    const MAX_PHOTO_BYTES = 300000;
+    let driveToken = '';
+    let driveExpires = 0;
+    let driveInfo = null;
+    let driveAttempt = 0;
+    let driveTimer = null;
+    const photoUrls = new Set();
+
+    function releasePhotoUrls() {
+      photoUrls.forEach(url=>URL.revokeObjectURL(url));
+      photoUrls.clear();
+      const gallery=el('detailPhotos');
+      if(gallery)gallery.replaceChildren();
+    }
+
+    function driveReady() {
+      return !!driveToken && Date.now()<driveExpires;
+    }
+
+    function updateDriveDisplay(message='') {
+      const ready=driveReady();
+      const status=el('driveStatus');
+      if(status) {
+        status.textContent=message || (ready
+          ? 'Google Drive connecté ♡'
+          : 'Connecte Google Drive pour enregistrer et consulter les photos.');
+      }
+      el('connectDrive').textContent=ready?'Reconnecter Google Drive':'Connecter Google Drive';
+      el('disconnectDrive').hidden=!ready;
+      const quota=el('driveQuota');
+      quota.hidden=true;
+      if(ready && driveInfo && driveInfo.quota){
+        const {limit,usage}=driveInfo.quota;
+        if(Number.isFinite(limit)&&limit>0&&Number.isFinite(usage)){
+          const format=n=>(n/1e9).toLocaleString('fr-BE',{maximumFractionDigits:2});
+          quota.textContent=format(usage)+' Go / '+format(limit)+' Go utilisés (à la dernière connexion Drive)';
+          quota.hidden=false;
+        }
+      }
+      const photoStatus=el('photoDriveStatus');
+      if(photoStatus) photoStatus.textContent=ready
+        ? 'Stockage Drive privé connecté.'
+        : 'Connecte Google Drive avec le bouton situé en haut de la page.';
+    }
+
+    function clearDrive(message='') {
+      driveAttempt++;
+      if(driveTimer)clearTimeout(driveTimer);
+      driveTimer=null;
+      driveToken='';
+      driveExpires=0;
+      driveInfo=null;
+      releasePhotoUrls();
+      updateDriveDisplay(message);
+    }
+
+    function connectGoogleDrive() {
+      if(!connected || pending)return;
+      if(!window.google?.accounts?.oauth2){
+        updateDriveDisplay('Google n’est pas encore chargé. Réessaie dans quelques secondes.');
+        return;
+      }
+      clearDrive();
+      const attempt=driveAttempt;
+      const originalCredential=credential;
+      setPending(true);
+      updateDriveDisplay('Autorisation Google Drive en cours…');
+      let finished=false;
+      let popupTimer;
+      const active=()=>connected && credential===originalCredential && driveAttempt===attempt && !finished;
+      const finishError=message=>{
+        if(!active())return;
+        finished=true;
+        clearTimeout(popupTimer);
+        clearDrive(message);
+        setPending(false);
+      };
+      try {
+        const client=google.accounts.oauth2.initTokenClient({
+          client_id:DRIVE_CLIENT_ID,
+          scope:DRIVE_SCOPE,
+          include_granted_scopes:false,
+          hint:DRIVE_EMAIL,
+          prompt:'select_account',
+          callback:async response=>{
+            if(!active())return;
+            clearTimeout(popupTimer);
+            if(response.error || !response.access_token ||
+               !google.accounts.oauth2.hasGrantedAllScopes(response,DRIVE_SCOPE)){
+              finishError('Autorisation Drive non accordée. Tu peux réessayer.');
+              return;
+            }
+            const lifetime=Number(response.expires_in);
+            if(!Number.isFinite(lifetime)||lifetime<=30){
+              finishError('Autorisation temporaire invalide. Réessaie.');
+              return;
+            }
+            updateDriveDisplay('Vérification du compte et du stockage…');
+            try{
+              const info=await api('driveStatus',{driveToken:response.access_token});
+              if(!active())return;
+              driveToken=response.access_token;
+              driveExpires=Date.now()+(lifetime-30)*1000;
+              driveInfo=info;
+              finished=true;
+              driveTimer=setTimeout(()=>{
+                clearDrive('L’autorisation Drive a expiré. Reconnecte-la pour accéder aux photos.');
+              },Math.min((lifetime-30)*1000,2147483647));
+              updateDriveDisplay();
+            }catch(e){
+              // api() peut avoir effacé l'autorisation après une erreur Google.
+              if(active())finishError(e.message||'Connexion Drive impossible.');
+            }finally{
+              if(connected && credential===originalCredential)setPending(false);
+            }
+          },
+          error_callback:()=>finishError('Fenêtre Google fermée ou bloquée. Réessaie dans Safari.')
+        });
+        popupTimer=setTimeout(()=>finishError('Autorisation interrompue. Réessaie.'),120000);
+        // Une action directe de l'utilisateur déclenche la fenêtre Google.
+        client.requestAccessToken();
+      }catch(e){
+        finishError('Impossible d’ouvrir Google Drive. Réessaie dans Safari.');
+      }
+    }
+
+    function tokenForDrive() {
+      if(!driveReady()){
+        clearDrive('Connecte Google Drive pour continuer.');
+        throw new Error('Connecte Google Drive avec le bouton en haut de la page.');
+      }
+      return driveToken;
+    }
+
+    async function driveApi(action,values={}) {
+      const token=tokenForDrive();
+      const result=await api(action,{...values,driveToken:token});
+      if(!driveReady() || driveToken!==token)throw new Error('Autorisation Drive terminée.');
+      return result;
+    }
+
+    function imageFromFile(file) {
+      return new Promise((resolve,reject)=>{
+        const objectUrl=URL.createObjectURL(file);
+        const img=new Image();
+        img.onload=()=>resolve({img,objectUrl});
+        img.onerror=()=>{
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('Cette image ne peut pas être ouverte. Essaie une photo JPEG ou PNG.'));
+        };
+        img.src=objectUrl;
+      });
+    }
+
+    function canvasJpeg(canvas,quality) {
+      return new Promise((resolve,reject)=>{
+        canvas.toBlob(blob=>{
+          if(blob && blob.type==='image/jpeg')resolve(blob);
+          else reject(new Error('Compression de la photo impossible.'));
+        },'image/jpeg',quality);
+      });
+    }
+
+    async function compressPhoto(file) {
+      if(!file || file.size<=0 || file.size>25000000 ||
+         !(String(file.type).startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||''))){
+        throw new Error('Choisis une image de moins de 25 Mo.');
+      }
+      const {img,objectUrl}=await imageFromFile(file);
+      const canvas=document.createElement('canvas');
+      try{
+        const w=img.naturalWidth,h=img.naturalHeight;
+        if(!w||!h)throw new Error('Image invalide.');
+        const ctx=canvas.getContext('2d');
+        if(!ctx)throw new Error('Compression non disponible.');
+        let edge=Math.min(1600,Math.max(w,h));
+        for(let attempt=0;attempt<7;attempt++){
+          const scale=edge/Math.max(w,h);
+          canvas.width=Math.max(1,Math.round(w*scale));
+          canvas.height=Math.max(1,Math.round(h*scale));
+          ctx.fillStyle='#fff';
+          ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          for(const quality of [0.87,0.75,0.63,0.52]){
+            const blob=await canvasJpeg(canvas,quality);
+            if(blob.size<=MAX_PHOTO_BYTES)return blob;
+          }
+          edge=Math.max(1,Math.floor(edge*0.8));
+        }
+        throw new Error('Photo trop détaillée pour la limite de 300 Ko.');
+      }finally{
+        URL.revokeObjectURL(objectUrl);
+        canvas.width=1;canvas.height=1;
+      }
+    }
+
+    async function imageBase64(blob) {
+      const bytes=new Uint8Array(await blob.arrayBuffer());
+      let raw='';
+      for(let i=0;i<bytes.length;i+=8192){
+        raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      }
+      return btoa(raw);
+    }
+
+    function photoObjectUrl(data) {
+      if(data.mimeType!=='image/jpeg' || typeof data.image!=='string' ||
+         data.image.length>Math.ceil(MAX_PHOTO_BYTES/3)*4)throw new Error('Image reçue invalide.');
+      const bytes=Uint8Array.from(atob(data.image),c=>c.charCodeAt(0));
+      if(bytes.length>MAX_PHOTO_BYTES || bytes[0]!==255 || bytes[1]!==216)throw new Error('Image reçue invalide.');
+      const url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+      photoUrls.add(url);
+      return url;
+    }
+
+
 
     function sessionEnded() {
       credential = '';
       connected = false;
       clients = [];
-      temporary.forEach(t => t.photos.forEach(p => URL.revokeObjectURL(p.url)));
-      temporary.clear();
+      clearDrive();
       el('clientList').replaceChildren();
       el('clientDetail').replaceChildren();
       el('clientForm').reset();
@@ -848,6 +1082,7 @@
       }
       const data = await response.json();
       if (!response.ok || data.status !== 'ok') {
+        if(['drive_reconnect','drive_wrong_account','drive_denied'].includes(data.code))clearDrive(data.message);
         throw new Error(data.message || 'Impossible de terminer cette action.');
       }
       return data;
@@ -855,7 +1090,7 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #dashboard .nav-button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #dashboard .nav-button, #drivePanel button').forEach(b => {
         b.disabled = value;
       });
       if (!value) el('newClientButton').disabled = !listReady;
@@ -863,6 +1098,7 @@
 
     function showHome() {
       if (!connected || pending) return;
+      releasePhotoUrls();
       view = 'home';
       selected = null;
       el('clientsPanel').hidden = true;
@@ -872,6 +1108,7 @@
 
     async function showClients() {
       if (!connected || pending) return;
+      releasePhotoUrls();
       view = 'list';
       selected = null;
       el('homeContent').hidden = true;
@@ -970,8 +1207,7 @@
       if (!c) return;
       view = 'detail';
       selected = id;
-      if (!temporary.has(id)) temporary.set(id,{photos:[]});
-      const demo = temporary.get(id);
+      releasePhotoUrls();
       el('clientListView').hidden = true;
       el('clientForm').hidden = true;
       const d = el('clientDetail');
@@ -995,7 +1231,21 @@
           <div id="detailHistory"></div>
         </div>
         <div class="client-block"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose fictifs</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status" aria-live="polite"></p></div>
-        <div class="client-block"><h3>Photos des poses</h3><label for="photoType">Type de photo</label><select id="photoType"><option>Avant</option><option>Après</option></select><label for="photoInput">Image de démonstration uniquement</label><input id="photoInput" type="file" accept="image/*"><p class="demo-note">Maximum 5 images de 5 Mo, non envoyées au serveur et temporaires.</p><div id="detailPhotos"></div></div>
+        <div class="client-block" id="photoSection">
+          <h3>Photos des poses ♡</h3>
+          <p id="photoDriveStatus" class="demo-note"></p>
+          <label for="photoPrestation">Prestation associée</label><select id="photoPrestation"></select>
+          <button type="button" class="secondary" id="refreshPhotos" style="margin-top:10px">Actualiser les photos</button>
+          <div id="detailPhotos"></div>
+          <hr>
+          <label for="photoType">Type de photo</label><select id="photoType"><option>Avant</option><option>Après</option></select>
+          <label for="photoInput">Importer une photo depuis la galerie</label><input id="photoInput" type="file" accept="image/*">
+          <label for="cameraInput">Prendre une photo</label><input id="cameraInput" type="file" accept="image/*" capture="environment">
+          <p id="selectedPhoto" class="demo-note"></p>
+          <p class="demo-note">Images fictives uniquement • 5 photos maximum par prestation • compression automatique à 300 Ko maximum.</p>
+          <button type="button" class="primary" id="uploadPhoto">Enregistrer la photo</button>
+          <p id="photoStatus" role="status" aria-live="polite"></p>
+        </div>
         <div class="client-block"><h3>Modifier la fiche</h3><label for="editName">Nom fictif</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche test</button></div>`;
       el('detailName').textContent = c.name;
       el('detailService').textContent = c.service;
@@ -1062,7 +1312,15 @@
           del.className = 'secondary';
           del.textContent = 'Supprimer';
           del.onclick = () => deleteHistory(item.id);
-          actions.append(edit,del);
+          const photosButton=document.createElement('button');
+          photosButton.type='button';
+          photosButton.className='secondary';
+          photosButton.textContent='Photos';
+          photosButton.onclick=()=>{
+            selectPhotoPrestation(item.id);
+            el('photoSection').scrollIntoView({behavior:'smooth',block:'start'});
+          };
+          actions.append(edit,del,photosButton);
           card.append(actions);
           h.append(card);
         }
@@ -1087,6 +1345,7 @@
           }));
           historyReady = true;
           renderHistory();
+          syncPhotoChoices();
           historyStatus(message);
         } catch(e) {
           if(connected && selected===id) historyStatus((message?message+' ':'')+(e.message||'Historique indisponible.')+' Actualise pour réessayer.');
@@ -1141,12 +1400,13 @@
 
       async function deleteHistory(prestationId){
         if(pending || !connected || selected!==id)return;
+        if(!driveReady()){historyStatus('Connecte Google Drive avant de supprimer une prestation.');return;}
         if(!confirm('Supprimer définitivement cette prestation test ?'))return;
         setPending(true);
         historyStatus('Suppression…');
         let deleted=false;
         try{
-          await api('deletePrestation',{id:prestationId,clientId:id,confirm:'yes'});
+          await driveApi('deletePrestation',{id:prestationId,clientId:id,confirm:'yes'});
           if(editingPrestation===prestationId)closeHistoryEditor();
           deleted=true;
         }catch(e){
@@ -1176,37 +1436,205 @@
       el('saveNotes').onclick=()=>save('notes');
       el('saveClient').onclick=()=>save('edit');
       el('deleteClient').onclick=async()=>{
-        if(pending||!confirm('Supprimer définitivement la fiche test de '+c.name+' et son historique de prestations ?'))return;
+        if(pending)return;
+        if(!driveReady()){el('editStatus').textContent='Connecte Google Drive avant de supprimer une fiche.';return;}
+        if(!confirm('Supprimer définitivement la fiche test de '+c.name+' et son historique de prestations ?'))return;
         setPending(true);
         let deleted=false;
         try{
-          await api('deleteClient',{id,confirm:'yes'});
-          demo.photos.forEach(p=>URL.revokeObjectURL(p.url));
-          temporary.delete(id);
+          await driveApi('deleteClient',{id,confirm:'yes'});
+          releasePhotoUrls();
           deleted=true;
         }catch(e){if(connected)el('editStatus').textContent=e.message||'Suppression impossible.';}
         finally{setPending(false);}
         if(deleted&&connected)showClients();
       };
-      function photos(){
-        const p=el('detailPhotos');p.replaceChildren();
-        for(const photo of demo.photos){
-          const label=document.createElement('p');label.textContent=photo.type;
-          const img=document.createElement('img');img.className='photo-preview';img.src=photo.url;img.alt='Photo de démonstration '+photo.type;
-          const b=document.createElement('button');b.className='secondary';b.textContent='Retirer';
-          b.onclick=()=>{if(pending)return;URL.revokeObjectURL(photo.url);demo.photos=demo.photos.filter(x=>x!==photo);photos();};
-          p.append(label,img,b);
+      let currentPhotoPrestation='';
+      let photoList=[];
+      let photoListReady=false;
+      let chosenFile=null;
+
+      function photoMessage(message) {
+        el('photoStatus').textContent=message;
+      }
+
+      function clearSelectedPhoto(){
+        chosenFile=null;
+        el('photoInput').value='';
+        el('cameraInput').value='';
+        el('selectedPhoto').textContent='';
+      }
+
+      function syncPhotoChoices(){
+        const select=el('photoPrestation');
+        const previous=currentPhotoPrestation;
+        select.replaceChildren();
+        const defaultOption=document.createElement('option');
+        defaultOption.value='';
+        defaultOption.textContent=prestations.length?'Choisir une prestation':'Aucune prestation enregistrée';
+        select.append(defaultOption);
+        const sorted=[...prestations].sort((a,b)=>String(b.prestation_date).localeCompare(String(a.prestation_date)));
+        for(const item of sorted){
+          const option=document.createElement('option');
+          option.value=item.id;
+          option.textContent=displayDate(item.prestation_date)+' — '+item.service;
+          select.append(option);
+        }
+        currentPhotoPrestation=prestations.some(p=>p.id===previous)?previous:'';
+        select.value=currentPhotoPrestation;
+        photoListReady=false;photoList=[];
+        releasePhotoUrls();
+        clearSelectedPhoto();
+        photoMessage(currentPhotoPrestation?'Actualise les photos pour les afficher.':'Choisis ou crée une prestation.');
+      }
+
+      async function selectPhotoPrestation(prestationId){
+        if(pending || selected!==id || !connected)return;
+        currentPhotoPrestation=prestations.some(p=>p.id===prestationId)?prestationId:'';
+        el('photoPrestation').value=currentPhotoPrestation;
+        photoListReady=false;photoList=[];
+        releasePhotoUrls();
+        clearSelectedPhoto();
+        if(!currentPhotoPrestation){photoMessage('Choisis une prestation.');return;}
+        if(!driveReady()){photoMessage('Connecte Google Drive en haut de la page, puis actualise les photos.');return;}
+        return loadPhotos();
+      }
+
+      function renderPhotoCards(){
+        const gallery=el('detailPhotos');
+        gallery.replaceChildren();
+        if(photoListReady&&!photoList.length){
+          gallery.textContent='Aucune photo pour cette prestation.';
+        }
+        for(const photo of photoList){
+          const card=document.createElement('article');
+          card.className='photo-card';
+          const title=document.createElement('strong');
+          title.textContent=photo.type+' • '+Math.ceil(photo.bytes/1000)+' Ko';
+          const img=document.createElement('img');
+          img.className='photo-preview';
+          img.alt='Photo '+photo.type;
+          img.hidden=true;
+          const status=document.createElement('p');
+          status.className='demo-note';
+          const actions=document.createElement('div');
+          actions.className='history-actions';
+          const viewButton=document.createElement('button');
+          viewButton.type='button';
+          viewButton.className='secondary';
+          viewButton.textContent='Afficher la photo';
+          viewButton.disabled=pending;
+          viewButton.onclick=()=>loadPhotoPreview(photo,img,status,viewButton);
+          const del=document.createElement('button');
+          del.type='button';
+          del.className='secondary';
+          del.textContent='Supprimer';
+          del.disabled=pending;
+          del.onclick=()=>deletePhoto(photo.id);
+          actions.append(viewButton,del);
+          card.append(title,img,status,actions);
+          gallery.append(card);
         }
       }
-      photos();
-      el('photoInput').onchange=e=>{
-        const f=e.target.files[0];if(!f||pending)return;
-        if(!/^image\/(jpeg|png|webp|gif)$/.test(f.type)||f.size>5*1024*1024||demo.photos.length>=5){
-          alert('Image non acceptée ou limite atteinte. Utilise JPG, PNG, GIF ou WebP.');e.target.value='';return;
-        }
-        demo.photos.push({type:el('photoType').value,url:URL.createObjectURL(f)});
-        e.target.value='';photos();
-      };
+
+      async function loadPhotoPreview(photo,img,status,viewButton){
+        if(pending||!connected||selected!==id||!currentPhotoPrestation)return;
+        if(!driveReady()){photoMessage('Reconnecte Google Drive en haut de la page.');return;}
+        setPending(true);
+        status.textContent='Chargement…';
+        try{
+          const data=await driveApi('getPhoto',{clientId:id,prestationId:currentPhotoPrestation,id:photo.id});
+          // Une reconnexion ou une navigation ne doit pas faire réapparaître les images.
+          if(!driveReady()||selected!==id)return;
+          if(img.src&&photoUrls.has(img.src)){
+            URL.revokeObjectURL(img.src);
+            photoUrls.delete(img.src);
+          }
+          img.src=photoObjectUrl(data);
+          img.hidden=false;
+          viewButton.textContent='Actualiser la photo';
+          status.textContent='';
+        }catch(e){if(connected)status.textContent=e.message||'Photo indisponible.';}
+        finally{setPending(false);}
+      }
+
+      async function loadPhotos(message=''){
+        if(!connected||selected!==id||pending)return;
+        releasePhotoUrls();
+        photoListReady=false;photoList=[];
+        if(!currentPhotoPrestation){photoMessage('Choisis une prestation.');return;}
+        if(!driveReady()){photoMessage('Connecte Google Drive en haut de la page.');return;}
+        setPending(true);
+        photoMessage('Chargement des photos…');
+        try{
+          const data=await driveApi('listPhotos',{clientId:id,prestationId:currentPhotoPrestation});
+          if(!Array.isArray(data.photos))throw new Error('Liste de photos invalide.');
+          photoList=data.photos.map(p=>({id:String(p.id),type:String(p.type),bytes:Number(p.bytes||0)}));
+          photoListReady=true;
+          renderPhotoCards();
+          photoMessage(message||photoList.length+' / 5 photos enregistrées.');
+        }catch(e){
+          if(connected&&selected===id)photoMessage((message?message+' ':'')+(e.message||'Photos indisponibles.')+' Réessaie.');
+        }finally{setPending(false);}
+      }
+
+      function choosePhoto(input,other){
+        if(pending)return;
+        chosenFile=input.files?.[0]||null;
+        other.value='';
+        el('selectedPhoto').textContent=chosenFile?'Image sélectionnée : '+chosenFile.name:'';
+      }
+
+      async function uploadPhoto(){
+        if(pending||!connected||selected!==id)return;
+        if(!currentPhotoPrestation){photoMessage('Choisis d’abord une prestation.');return;}
+        if(!driveReady()){photoMessage('Connecte Google Drive en haut de la page.');return;}
+        if(!photoListReady){photoMessage('Actualise les photos avant un nouvel ajout.');return;}
+        if(photoList.length>=5){photoMessage('Maximum 5 photos par prestation.');return;}
+        if(!chosenFile){photoMessage('Sélectionne ou prends une photo de test.');return;}
+        const type=el('photoType').value;
+        const file=chosenFile;
+        const prestationId=currentPhotoPrestation;
+        setPending(true);
+        photoMessage('Compression de la photo…');
+        let saved=false;
+        try{
+          const blob=await compressPhoto(file);
+          const image=await imageBase64(blob);
+          photoMessage('Enregistrement dans Google Drive ('+Math.ceil(blob.size/1000)+' Ko)…');
+          await driveApi('createPhoto',{clientId:id,prestationId,type,image});
+          clearSelectedPhoto();
+          saved=true;
+        }catch(e){
+          if(connected&&selected===id){
+            photoListReady=false;
+            photoMessage((e.message||'Enregistrement impossible.')+' Actualise les photos avant de réessayer.');
+          }
+        }finally{setPending(false);}
+        if(saved&&connected&&selected===id)await loadPhotos('Photo enregistrée dans Google Drive ♡');
+      }
+
+      async function deletePhoto(photoId){
+        if(pending||!connected||selected!==id)return;
+        if(!driveReady()){photoMessage('Connecte Google Drive en haut de la page.');return;}
+        if(!confirm('Supprimer définitivement cette photo de Google Drive ?'))return;
+        setPending(true);
+        photoMessage('Suppression…');
+        let deleted=false;
+        try{
+          await driveApi('deletePhoto',{clientId:id,prestationId:currentPhotoPrestation,id:photoId,confirm:'yes'});
+          deleted=true;
+        }catch(e){if(connected)photoMessage(e.message||'Suppression impossible.');}
+        finally{setPending(false);}
+        if(deleted&&connected&&selected===id)await loadPhotos('Photo supprimée définitivement.');
+      }
+
+      el('photoPrestation').onchange=()=>selectPhotoPrestation(el('photoPrestation').value);
+      el('refreshPhotos').onclick=()=>loadPhotos();
+      el('photoInput').onchange=()=>choosePhoto(el('photoInput'),el('cameraInput'));
+      el('cameraInput').onchange=()=>choosePhoto(el('cameraInput'),el('photoInput'));
+      el('uploadPhoto').onclick=uploadPhoto;
+      updateDriveDisplay();
       window.scrollTo(0,0);
       return loadHistory();
     }
@@ -1215,6 +1643,7 @@
 
       connected = false;
       credential = '';
+      clearDrive();
 
       if (window.google && google.accounts && google.accounts.id) {
         google.accounts.id.disableAutoSelect();
@@ -1230,6 +1659,10 @@
       }
     });
 
+    el('connectDrive').onclick=connectGoogleDrive;
+    el('disconnectDrive').onclick=()=>{
+      if(!pending)clearDrive('Accès Drive fermé. Les photos restent enregistrées.');
+    };
     testServer();
 
   </script>
