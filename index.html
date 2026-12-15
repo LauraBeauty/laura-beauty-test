@@ -335,6 +335,7 @@
     .stamp { display:grid; place-items:center; aspect-ratio:1; border:1px solid #d6b7c3; border-radius:50%; color:var(--rose); }
     .stamp.filled { background:var(--rose); color:white; }
     .demo-note { font-size:12px; line-height:1.5; }
+    button:disabled { opacity:.5; cursor:wait; }
     .photo-preview { width:100%; max-height:260px; object-fit:contain; border-radius:12px; margin-top:8px; }
     </style>
 </head>
@@ -559,17 +560,17 @@
       <section id="clientsPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
         <h2>Mes clientes ♡</h2>
-        <p class="demo-note">Mode test : données fictives, conservées uniquement pendant cette session. Ne saisis aucune donnée ou photo réelle.</p>
+        <p class="demo-note">Mode test : les fiches et notes fictives sont enregistrées dans la base de test. N’utilise aucune donnée ou photo réelle.</p>
         <div id="clientListView">
-          <div class="client-toolbar"><strong id="clientCount"></strong><button class="primary" onclick="newClient()">+ Nouvelle cliente</button></div>
+          <div class="client-toolbar"><strong id="clientCount"></strong><button id="newClientButton" class="primary" onclick="newClient()">+ Nouvelle cliente</button></div>
           <input id="clientSearch" type="search" placeholder="Rechercher une cliente…" aria-label="Rechercher une cliente" oninput="renderClients()">
-          <div id="clientList"></div>
+          <p id="clientListStatus" role="status" aria-live="polite"></p><button id="retryClients" class="secondary" onclick="showClients()" hidden>Réessayer</button><div id="clientList"></div>
         </div>
         <form id="clientForm" class="client-block" hidden>
-          <h3>Nouvelle cliente</h3>
+          <h3>Nouvelle cliente</h3><p id="formStatus" role="status" aria-live="polite"></p>
           <label for="clientName">Prénom et nom fictifs</label><input id="clientName" required maxlength="60">
           <label for="clientService">Prestation habituelle</label><select id="clientService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select>
-          <div class="client-toolbar"><button type="button" class="secondary" onclick="showClients()">Annuler</button><button class="primary" type="submit">Créer la fiche</button></div>
+          <div class="client-toolbar"><button type="button" class="secondary" onclick="showClients()">Annuler</button><button id="createClientButton" class="primary" type="submit">Créer la fiche</button></div>
         </form>
         <div id="clientDetail" hidden></div>
       </section>
@@ -629,6 +630,7 @@
       'https://laura-beauty-pro-api.bylaura-beautyclub.workers.dev';
 
     let connected = false;
+    let credential = "";
     let verificationInProgress = false;
 
     async function testServer() {
@@ -720,6 +722,7 @@
           status.textContent =
             '🟢 Identité vérifiée. Bienvenue Laura ♡';
 
+          credential = response.credential;
           connected = true;
 
           showDashboard();
@@ -790,26 +793,271 @@
     }
 
 
-    let demoClients = [
-      {id:1,name:'Emma Test',service:'Ongles',visits:4,rewards:0,history:['Retouche gel — exemple'],notes:'Gel de construction — exemple',photos:[]},
-      {id:2,name:'Julie Test',service:'Cils',visits:2,rewards:1,history:['Pose mixte — exemple'],notes:'Mapping — exemple',photos:[]},
-      {id:3,name:'Lina Test',service:'Ongles et cils',visits:0,rewards:0,history:[],notes:'',photos:[]}
-    ];
-    let nextClientId=4;
-    function el(id){return document.getElementById(id);}
-    function showHome(){if(!connected)return;el('clientsPanel').hidden=true;el('homeContent').hidden=false;window.scrollTo(0,0);}
-    function showClients(){if(!connected)return;el('homeContent').hidden=true;el('clientsPanel').hidden=false;el('clientListView').hidden=false;el('clientForm').hidden=true;el('clientDetail').hidden=true;renderClients();window.scrollTo(0,0);}
-    function renderClients(){if(!connected)return;const q=el('clientSearch').value.trim().toLocaleLowerCase('fr');const list=el('clientList');list.replaceChildren();el('clientCount').textContent=demoClients.length+' cliente(s) test';const matches=demoClients.filter(c=>c.name.toLocaleLowerCase('fr').includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));for(const c of matches){const b=document.createElement('button');b.className='client-card';const avatar=document.createElement('span');avatar.className='avatar';avatar.textContent=c.name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();const t=document.createElement('span');t.textContent=c.name;const small=document.createElement('small');small.textContent=c.service+' • '+c.visits+'/9 tampons';t.append(small);b.append(avatar,t);b.onclick=()=>showClient(c.id);list.append(b);}if(!matches.length)list.textContent='Aucune cliente trouvée.';}
-    function newClient(){if(!connected)return;el('clientListView').hidden=true;el('clientDetail').hidden=true;el('clientForm').hidden=false;el('clientForm').reset();el('clientName').focus();}
-    el('clientForm').addEventListener('submit',e=>{e.preventDefault();if(!connected)return;const name=el('clientName').value.trim();if(!name)return;const c={id:nextClientId++,name,service:el('clientService').value,visits:0,rewards:0,history:[],notes:'',photos:[]};demoClients.push(c);el('clientSearch').value='';showClient(c.id);});
-    function showClient(id){if(!connected)return;const c=demoClients.find(x=>x.id===id);if(!c)return;el('clientListView').hidden=true;el('clientForm').hidden=true;const d=el('clientDetail');d.hidden=false;d.innerHTML=`<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div><h2 id="detailName"></h2><p id="detailService"></p><div class="client-block"><h3>Fidélité ♡</h3><div id="detailStamps" class="stamps"></div><p id="detailRewards"></p><p class="demo-note">Aperçu uniquement : aucune modification de la carte réelle.</p></div><div class="client-block"><h3>Historique des prestations</h3><div id="detailHistory"></div><label for="historyInput">Nouvelle prestation fictive</label><input id="historyInput" maxlength="120" placeholder="Ex. Retouche gel"><button class="primary" id="addHistory" style="margin-top:10px">Ajouter</button></div><div class="client-block"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status"></p></div><div class="client-block"><h3>Photos des poses</h3><label for="photoType">Type de photo</label><select id="photoType"><option>Avant</option><option>Après</option></select><label for="photoInput">Image de démonstration uniquement</label><input id="photoInput" type="file" accept="image/*"><p class="demo-note">Maximum 5 images de 5 Mo, non envoyées au serveur.</p><div id="detailPhotos"></div></div>`;
-    el('detailName').textContent=c.name;el('detailService').textContent=c.service;el('backClients').onclick=showClients;for(let i=0;i<10;i++){const stamp=document.createElement('span');stamp.className='stamp'+(i<c.visits?' filled':'');stamp.textContent=i===9?'10 €':i<c.visits?'✓':String(i+1);el('detailStamps').append(stamp);}el('detailRewards').textContent=c.visits+'/9 tampons • '+c.rewards+' récompense(s) parrainage';
-    function history(){const h=el('detailHistory');h.replaceChildren();for(const item of c.history){const p=document.createElement('p');p.textContent=item;h.append(p);}if(!c.history.length)h.textContent='Aucune prestation enregistrée.';}history();el('addHistory').onclick=()=>{const v=el('historyInput').value.trim();if(v){c.history.unshift(v+' — '+new Date().toLocaleDateString('fr-BE'));el('historyInput').value='';history();}};el('technicalNotes').value=c.notes;el('saveNotes').onclick=()=>{c.notes=el('technicalNotes').value;el('noteStatus').textContent='Notes enregistrées pour cette session ♡';};
-    function photos(){const p=el('detailPhotos');p.replaceChildren();for(const photo of c.photos){const label=document.createElement('p');label.textContent=photo.type;const img=document.createElement('img');img.className='photo-preview';img.src=photo.url;img.alt='Photo de démonstration '+photo.type;const b=document.createElement('button');b.className='secondary';b.textContent='Retirer';b.onclick=()=>{URL.revokeObjectURL(photo.url);c.photos=c.photos.filter(x=>x!==photo);photos();};p.append(label,img,b);}}photos();el('photoInput').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')||f.size>5*1024*1024||c.photos.length>=5){alert('Image non acceptée ou limite atteinte.');e.target.value='';return;}c.photos.push({type:el('photoType').value,url:URL.createObjectURL(f)});e.target.value='';photos();};window.scrollTo(0,0);}
+    let clients = [];
+    let listReady = false;
+    let pending = false;
+    let view = 'home';
+    let selected = null;
+    const temporary = new Map();
+
+    function el(id) { return document.getElementById(id); }
+
+    function sessionEnded() {
+      credential = '';
+      connected = false;
+      clients = [];
+      temporary.forEach(t => t.photos.forEach(p => URL.revokeObjectURL(p.url)));
+      temporary.clear();
+      el('clientList').replaceChildren();
+      el('clientDetail').replaceChildren();
+      el('clientForm').reset();
+      el('clientSearch').value = '';
+      selected = null;
+      listReady = false;
+      view = 'home';
+      el('dashboard').hidden = true;
+      el('clientsPanel').hidden = true;
+      el('homeContent').hidden = false;
+      el('loginScreen').hidden = false;
+      document.body.classList.remove('connected');
+      el('status').textContent = 'Ta session a expiré. Reconnecte-toi avec Google ♡';
+    }
+
+    async function api(action, values = {}) {
+      if (!connected || !credential) throw new Error('Reconnecte-toi à Google.');
+      const currentCredential = credential;
+      const body = new URLSearchParams({action, ...values, credential});
+      const response = await fetch(API_URL, {
+        method: 'POST', body, credentials: 'omit',
+        redirect: 'follow', cache: 'no-store'
+      });
+      if (currentCredential !== credential) throw new Error('Session terminée.');
+      if (response.status === 401 || response.status === 403) {
+        sessionEnded();
+        throw new Error('Accès non autorisé. Reconnecte-toi.');
+      }
+      const data = await response.json();
+      if (!response.ok || data.status !== 'ok') {
+        throw new Error(data.message || 'Impossible de terminer cette action.');
+      }
+      return data;
+    }
+
+    function setPending(value) {
+      pending = value;
+      document.querySelectorAll('#clientsPanel button, #dashboard .nav-button').forEach(b => {
+        b.disabled = value;
+      });
+      if (!value) el('newClientButton').disabled = !listReady;
+    }
+
+    function showHome() {
+      if (!connected || pending) return;
+      view = 'home';
+      selected = null;
+      el('clientsPanel').hidden = true;
+      el('homeContent').hidden = false;
+      window.scrollTo(0,0);
+    }
+
+    async function showClients() {
+      if (!connected || pending) return;
+      view = 'list';
+      selected = null;
+      el('homeContent').hidden = true;
+      el('clientsPanel').hidden = false;
+      el('clientListView').hidden = false;
+      el('clientForm').hidden = true;
+      el('clientDetail').hidden = true;
+      listReady = false;
+      clients = [];
+      el('clientCount').textContent = '';
+      el('clientList').replaceChildren();
+      el('retryClients').hidden = true;
+      el('clientListStatus').textContent = 'Chargement des fiches…';
+      setPending(true);
+      window.scrollTo(0,0);
+      try {
+        const data = await api('listClients');
+        if (!Array.isArray(data.clients)) throw new Error('Liste reçue invalide.');
+        clients = data.clients.map(c => ({
+          id: String(c.id), name: String(c.name), service: String(c.service || ''),
+          notes: String(c.notes || '')
+        }));
+        listReady = true;
+        el('clientListStatus').textContent = '';
+        renderClients();
+      } catch (e) {
+        if (connected) {
+          el('clientListStatus').textContent = e.message || 'Chargement impossible.';
+          el('retryClients').hidden = false;
+        }
+      } finally { setPending(false); }
+    }
+
+    function renderClients() {
+      if (!connected || !listReady) return;
+      const q = el('clientSearch').value.trim().toLocaleLowerCase('fr');
+      const list = el('clientList');
+      list.replaceChildren();
+      el('clientCount').textContent = clients.length+' cliente(s) test';
+      const matches = clients.filter(c => c.name.toLocaleLowerCase('fr').includes(q))
+        .sort((a,b) => a.name.localeCompare(b.name,'fr'));
+      for (const c of matches) {
+        const b = document.createElement('button');
+        b.className = 'client-card';
+        b.disabled = pending;
+        const avatar = document.createElement('span');
+        avatar.className = 'avatar';
+        avatar.textContent = c.name.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+        const t = document.createElement('span');
+        t.textContent = c.name;
+        const small = document.createElement('small');
+        small.textContent = c.service || 'Prestation non renseignée';
+        t.append(small);
+        b.append(avatar,t);
+        b.onclick = () => showClient(c.id);
+        list.append(b);
+      }
+      if (!matches.length) list.textContent = 'Aucune cliente trouvée.';
+    }
+
+    function newClient() {
+      if (!connected || pending || !listReady) return;
+      view = 'create';
+      el('clientListView').hidden = true;
+      el('clientDetail').hidden = true;
+      el('clientForm').hidden = false;
+      el('clientForm').reset();
+      el('formStatus').textContent = '';
+      el('clientName').focus();
+    }
+
+    el('clientForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!connected || pending || view !== 'create') return;
+      const name = el('clientName').value.trim();
+      if (!name) return;
+      const service = el('clientService').value;
+      setPending(true);
+      el('formStatus').textContent = 'Création en cours…';
+      let created = null;
+      try {
+        const data = await api('createClient', {name, service, notes: ''});
+        if (!data.client || !data.client.id) throw new Error('Fiche créée : vérifie la liste avant de réessayer.');
+        created = {id:String(data.client.id),name:String(data.client.name),service:String(data.client.service||service),notes:String(data.client.notes||'')};
+        clients.push(created);
+        el('clientSearch').value = '';
+      } catch (e) {
+        if (connected) el('formStatus').textContent = e.message || 'Création impossible. Vérifie la liste avant de réessayer.';
+      } finally { setPending(false); }
+      if (created && connected) showClient(created.id);
+    });
+
+    function showClient(id) {
+      if (!connected || pending) return;
+      const c = clients.find(x=>x.id===id);
+      if (!c) return;
+      view = 'detail';
+      selected = id;
+      if (!temporary.has(id)) temporary.set(id,{history:[],photos:[]});
+      const demo = temporary.get(id);
+      el('clientListView').hidden = true;
+      el('clientForm').hidden = true;
+      const d = el('clientDetail');
+      d.hidden = false;
+      d.innerHTML = `<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div>
+        <h2 id="detailName"></h2><p id="detailService"></p>
+        <div class="client-block"><h3>Fidélité ♡</h3><div id="detailStamps" class="stamps"></div><p class="demo-note">Aperçu : pas encore relié au Beauty Club. Aucun solde réel affiché.</p></div>
+        <div class="client-block"><h3>Historique des prestations</h3><p class="demo-note">Démonstration temporaire : les prestations disparaissent après fermeture de la session.</p><div id="detailHistory"></div><label for="historyInput">Nouvelle prestation fictive</label><input id="historyInput" maxlength="120" placeholder="Ex. Retouche gel"><button class="primary" id="addHistory" style="margin-top:10px">Ajouter</button></div>
+        <div class="client-block"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose fictifs</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status" aria-live="polite"></p></div>
+        <div class="client-block"><h3>Photos des poses</h3><label for="photoType">Type de photo</label><select id="photoType"><option>Avant</option><option>Après</option></select><label for="photoInput">Image de démonstration uniquement</label><input id="photoInput" type="file" accept="image/*"><p class="demo-note">Maximum 5 images de 5 Mo, non envoyées au serveur et temporaires.</p><div id="detailPhotos"></div></div>
+        <div class="client-block"><h3>Modifier la fiche</h3><label for="editName">Nom fictif</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche test</button></div>`;
+      el('detailName').textContent = c.name;
+      el('detailService').textContent = c.service;
+      el('editName').value = c.name;
+      el('editService').value = c.service;
+      el('backClients').onclick = showClients;
+      for(let i=0;i<10;i++){
+        const stamp=document.createElement('span');
+        stamp.className='stamp';
+        stamp.textContent=i===9?'10 €':String(i+1);
+        el('detailStamps').append(stamp);
+      }
+      function history() {
+        const h=el('detailHistory');
+        h.replaceChildren();
+        for(const item of demo.history){
+          const p=document.createElement('p');p.textContent=item;h.append(p);
+        }
+        if(!demo.history.length)h.textContent='Aucune prestation de démonstration.';
+      }
+      history();
+      el('addHistory').onclick=()=>{
+        if(pending)return;
+        const v=el('historyInput').value.trim();
+        if(v){demo.history.unshift(v+' — '+new Date().toLocaleDateString('fr-BE'));el('historyInput').value='';history();}
+      };
+      el('technicalNotes').value=c.notes;
+      async function save(kind) {
+        if(pending || selected!==id)return;
+        const status = el(kind==='notes'?'noteStatus':'editStatus');
+        const name = kind==='edit'?el('editName').value.trim():c.name;
+        const service = kind==='edit'?el('editService').value:c.service;
+        const notes = kind==='notes'?el('technicalNotes').value:c.notes;
+        if(!name || !service){status.textContent='Indique un nom et une prestation.';return;}
+        setPending(true);
+        status.textContent='Enregistrement…';
+        try{
+          await api('updateClient',{id,name,service,notes});
+          Object.assign(c,{name,service,notes});
+          el('detailName').textContent=c.name;
+          el('detailService').textContent=c.service;
+          status.textContent='Enregistré dans la base de test ♡';
+        }catch(e){if(connected)status.textContent=e.message||'Enregistrement impossible.';}
+        finally{setPending(false);}
+      }
+      el('saveNotes').onclick=()=>save('notes');
+      el('saveClient').onclick=()=>save('edit');
+      el('deleteClient').onclick=async()=>{
+        if(pending||!confirm('Supprimer définitivement la fiche test de '+c.name+' ?'))return;
+        setPending(true);
+        let deleted=false;
+        try{
+          await api('deleteClient',{id,confirm:'yes'});
+          demo.photos.forEach(p=>URL.revokeObjectURL(p.url));
+          temporary.delete(id);
+          deleted=true;
+        }catch(e){if(connected)el('editStatus').textContent=e.message||'Suppression impossible.';}
+        finally{setPending(false);}
+        if(deleted&&connected)showClients();
+      };
+      function photos(){
+        const p=el('detailPhotos');p.replaceChildren();
+        for(const photo of demo.photos){
+          const label=document.createElement('p');label.textContent=photo.type;
+          const img=document.createElement('img');img.className='photo-preview';img.src=photo.url;img.alt='Photo de démonstration '+photo.type;
+          const b=document.createElement('button');b.className='secondary';b.textContent='Retirer';
+          b.onclick=()=>{if(pending)return;URL.revokeObjectURL(photo.url);demo.photos=demo.photos.filter(x=>x!==photo);photos();};
+          p.append(label,img,b);
+        }
+      }
+      photos();
+      el('photoInput').onchange=e=>{
+        const f=e.target.files[0];if(!f||pending)return;
+        if(!/^image\/(jpeg|png|webp|gif)$/.test(f.type)||f.size>5*1024*1024||demo.photos.length>=5){
+          alert('Image non acceptée ou limite atteinte. Utilise JPG, PNG, GIF ou WebP.');e.target.value='';return;
+        }
+        demo.photos.push({type:el('photoType').value,url:URL.createObjectURL(f)});
+        e.target.value='';photos();
+      };
+      window.scrollTo(0,0);
+    }
 
     function logout() {
 
       connected = false;
+      credential = '';
 
       if (window.google && google.accounts && google.accounts.id) {
         google.accounts.id.disableAutoSelect();
