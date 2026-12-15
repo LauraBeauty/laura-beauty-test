@@ -84,7 +84,9 @@
 <body>
   <main>
 
-    <img class="logo" src="pro-icon.png" alt="Laura Beauty Pro">
+    <img class="logo"
+      src="pro-icon.png?v=7"
+      alt="Laura Beauty Pro">
 
     <h1>Laura Beauty Pro</h1>
     <p>Ton espace professionnel ♡</p>
@@ -112,9 +114,14 @@
         </div>
       </div>
 
-      <p id="status" role="status" aria-live="polite"></p>
+      <p id="status"
+        role="status"
+        aria-live="polite">
+      </p>
 
-      <p id="serverStatus" role="status" aria-live="polite">
+      <p id="serverStatus"
+        role="status"
+        aria-live="polite">
         Connexion au serveur en cours...
       </p>
 
@@ -126,13 +133,12 @@
   </main>
 
   <script>
-    
-const API_URL =
-  'https://laura-beauty-pro-api.bylaura-beautyclub.workers.dev';
-
+    const API_URL =
+      'https://laura-beauty-pro-api.bylaura-beautyclub.workers.dev';
 
     async function testServer() {
-      const status = document.getElementById('serverStatus');
+      const status =
+        document.getElementById('serverStatus');
 
       try {
         const response = await fetch(API_URL, {
@@ -148,9 +154,17 @@ const API_URL =
 
         const data = await response.json();
 
-        status.textContent = data.status === 'ok'
-          ? '🟢 Serveur connecté ♡'
-          : '🔴 Réponse serveur inattendue.';
+        if (
+          data.status === 'ok' &&
+          data.message ===
+            'Laura Beauty Pro API Cloudflare fonctionne'
+        ) {
+          status.textContent =
+            '🟢 Serveur Cloudflare connecté ♡';
+        } else {
+          status.textContent =
+            '🔴 Réponse serveur inattendue.';
+        }
 
       } catch (error) {
         status.textContent =
@@ -159,18 +173,25 @@ const API_URL =
     }
 
     async function handleCredentialResponse(response) {
-      const status = document.getElementById('status');
+      const status =
+        document.getElementById('status');
 
       if (!response || !response.credential) {
-        status.textContent = '🔴 Connexion Google échouée.';
+        status.textContent =
+          '🔴 Connexion Google échouée.';
         return;
       }
 
-      status.textContent = '🔐 Vérification de ton identité...';
+      status.textContent =
+        '🔐 Vérification de ton identité...';
 
       try {
         const body = new URLSearchParams();
-        body.set('credential', response.credential);
+
+        body.set(
+          'credential',
+          response.credential
+        );
 
         const result = await fetch(API_URL, {
           method: 'POST',
@@ -180,18 +201,25 @@ const API_URL =
           cache: 'no-store'
         });
 
-        if (!result.ok) {
-          throw new Error('Erreur HTTP');
-        }
-
         const data = await result.json();
 
-        if (data.status === 'ok') {
+        if (
+          result.ok &&
+          data.status === 'ok'
+        ) {
           status.textContent =
             '🟢 Identité vérifiée. Bienvenue Laura ♡';
+
+        } else if (
+          result.status === 401 ||
+          result.status === 403
+        ) {
+          status.textContent =
+            '🔴 Accès non autorisé.';
+
         } else {
           status.textContent =
-            '🔴 ' + (data.message || 'Accès non autorisé.');
+            '🔴 Vérification impossible.';
         }
 
       } catch (error) {
