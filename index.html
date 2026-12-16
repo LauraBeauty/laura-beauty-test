@@ -355,6 +355,14 @@
     .photo-card strong {font-size:14px;}
     #photoStatus,#selectedPhoto {overflow-wrap:anywhere;}
     .photo-preview { width:100%; max-height:260px; object-fit:contain; border-radius:12px; margin-top:8px; }
+
+    #catalogPanel .catalog-meta {font-size:13px;color:var(--rose);margin:7px 0;}
+    #catalogPanel .catalog-extra {border-top:1px solid #e8cfd8;margin-top:12px;padding-top:12px;}
+    #catalogPanel .client-toolbar {flex-wrap:wrap;}
+    #catalogPanel .catalog-status {font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;}
+    #catalogPanel .catalog-state {font-size:12px;font-weight:bold;color:var(--texte);}
+    #catalogPanel .client-block {text-align:left;}
+    #catalogPanel button:active:not(:disabled) {transform:scale(.97);}
     </style>
 </head>
 
@@ -535,6 +543,11 @@
           Fidélité
         </button>
 
+        <button class="menu-card" onclick="openModule('Prestations & tarifs')">
+          <svg class="icon"><use href="#i-notes"/></svg>
+          Prestations &amp; tarifs
+        </button>
+
         <button class="menu-card"
           onclick="openModule('Rendez-vous')">
           <svg class="icon"><use href="#i-calendar"/></svg>
@@ -598,6 +611,39 @@
           <div class="client-toolbar"><button type="button" class="secondary" onclick="showClients()">Annuler</button><button id="createClientButton" class="primary" type="submit">Créer la fiche</button></div>
         </form>
         <div id="clientDetail" hidden></div>
+      </section>
+
+      <section id="catalogPanel" class="client-panel" hidden>
+        <button class="secondary" onclick="showHome()">‹ Accueil</button>
+        <h2>Prestations &amp; tarifs ♡</h2>
+        <p class="demo-note">Configure les durées, les tarifs et les suppléments des futures réservations. Le catalogue est encore en test et n’est pas visible des clientes.</p>
+        <p id="catalogStatus" class="catalog-status" role="status" aria-live="polite"></p>
+        <div class="client-toolbar">
+          <button type="button" class="secondary" onclick="showCatalog()">Actualiser</button>
+          <button type="button" id="newBookingService" class="primary" onclick="editBookingItem('service')">+ Prestation</button>
+        </div>
+        <form id="catalogForm" class="client-block" hidden>
+          <h3 id="catalogFormTitle"></h3>
+          <p id="catalogParent" hidden></p>
+          <label for="catalogName">Nom</label>
+          <input id="catalogName" required maxlength="100">
+          <div id="catalogCategoryRow">
+            <label for="catalogCategory">Catégorie (ex. Ongles, Cils)</label>
+            <input id="catalogCategory" maxlength="80">
+          </div>
+          <label for="catalogDuration">Durée en minutes</label>
+          <input id="catalogDuration" type="number" inputmode="numeric" min="0" max="1440" step="1" required>
+          <label for="catalogPrice">Tarif en euros (€)</label>
+          <input id="catalogPrice" type="number" inputmode="decimal" min="0" max="100000" step="0.01" required>
+          <label for="catalogActive">Disponible à la réservation</label>
+          <select id="catalogActive"><option value="1">Oui — active</option><option value="0">Non — désactivée</option></select>
+          <p id="catalogFormStatus" class="catalog-status" role="status" aria-live="polite"></p>
+          <div class="client-toolbar">
+            <button type="button" class="secondary" onclick="closeCatalogForm()">Annuler</button>
+            <button class="primary" id="saveBookingItem" type="submit">Enregistrer</button>
+          </div>
+        </form>
+        <div id="catalogList"></div>
       </section>
       <nav class="bottom-nav" aria-label="Navigation">
 
@@ -810,6 +856,7 @@
       }
 
       if (name === 'Mes clientes') { showClients(); return; }
+      if (name === 'Prestations & tarifs') { showCatalog(); return; }
       document.getElementById('moduleTitle').textContent =
         name;
 
@@ -1054,6 +1101,7 @@
       clearDrive();
       el('clientList').replaceChildren();
       el('clientDetail').replaceChildren();
+      clearCatalog();
       el('clientForm').reset();
       el('clientSearch').value = '';
       selected = null;
@@ -1090,17 +1138,165 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #dashboard .nav-button, #drivePanel button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #dashboard .nav-button, #drivePanel button').forEach(b => {
         b.disabled = value;
       });
-      if (!value) el('newClientButton').disabled = !listReady;
+      if (!value) { el('newClientButton').disabled = !listReady; el('newBookingService').disabled = !catalogReady; }
     }
+
+
+    // Catalogue des prestations et suppléments (administration).
+    let catalogServices=[], catalogExtras=[], catalogReady=false, catalogEditing=null;
+
+    function clearCatalog(){
+      catalogServices=[]; catalogExtras=[]; catalogReady=false; catalogEditing=null;
+      el('catalogPanel').hidden=true;
+      el('catalogList').replaceChildren();
+      el('catalogForm').reset();
+      el('catalogForm').hidden=true;
+      el('catalogStatus').textContent='';
+      el('catalogFormStatus').textContent='';
+    }
+
+    function assignCatalog(data){
+      if(!Array.isArray(data.services)||!Array.isArray(data.extras)) throw new Error('Catalogue reçu invalide.');
+      catalogServices=data.services;
+      catalogExtras=data.extras;
+      catalogReady=true;
+    }
+
+    async function showCatalog(){
+      if(!connected||pending)return;
+      releasePhotoUrls();
+      view='catalog'; selected=null;
+      el('homeContent').hidden=true;
+      el('clientsPanel').hidden=true;
+      clearCatalog();
+      el('catalogPanel').hidden=false;
+      el('catalogStatus').textContent='Chargement…';
+      setPending(true);
+      window.scrollTo(0,0);
+      try{
+        assignCatalog(await api('listBookingCatalog'));
+        renderCatalog();
+        el('catalogStatus').textContent='';
+      }catch(e){
+        if(connected)el('catalogStatus').textContent=e.message||'Catalogue indisponible.';
+      }finally{setPending(false);}
+    }
+
+    function catalogMoney(cents){
+      return new Intl.NumberFormat('fr-BE',{style:'currency',currency:'EUR'}).format(Number(cents)/100);
+    }
+    function catalogDuration(minutes){
+      const n=Number(minutes),h=Math.floor(n/60),m=n%60;
+      return h ? h+' h'+(m?' '+String(m).padStart(2,'0'):'') : m+' min';
+    }
+    function catalogNode(tag,text,cls){
+      const node=document.createElement(tag);
+      if(text!==undefined)node.textContent=text;
+      if(cls)node.className=cls;
+      return node;
+    }
+    function catalogButton(text,fn){
+      const b=catalogNode('button',text,'secondary');
+      b.type='button'; b.onclick=fn;
+      return b;
+    }
+    function renderCatalog(){
+      const list=el('catalogList');
+      list.replaceChildren();
+      if(!catalogReady)return;
+      if(!catalogServices.length){list.append(catalogNode('p','Aucune prestation. Ajoute ta première prestation.'));return;}
+      for(const s of catalogServices){
+        const card=catalogNode('article',undefined,'client-block');
+        card.append(catalogNode('h3',s.name));
+        card.append(catalogNode('div',s.category+' • '+catalogDuration(s.duration_minutes)+' • '+catalogMoney(s.price_cents),'catalog-meta'));
+        card.append(catalogNode('div',Number(s.active)===1?'Active':'Désactivée','catalog-state'));
+        const actions=catalogNode('div',undefined,'history-actions');
+        actions.append(catalogButton('Modifier',()=>editBookingItem('service',s.id)),catalogButton('+ Supplément',()=>editBookingItem('extra','',s.id)));
+        card.append(actions);
+        const extras=catalogExtras.filter(e=>e.service_id===s.id);
+        for(const x of extras){
+          const row=catalogNode('div',undefined,'catalog-extra');
+          row.append(catalogNode('strong',x.name),catalogNode('div','+'+catalogDuration(x.duration_minutes)+' • +'+catalogMoney(x.price_cents)+(Number(x.active)===1?'':' • Désactivé'),'catalog-meta'));
+          const btns=catalogNode('div',undefined,'history-actions');
+          btns.append(catalogButton('Modifier le supplément',()=>editBookingItem('extra',x.id,s.id)));
+          row.append(btns);
+          card.append(row);
+        }
+        list.append(card);
+      }
+    }
+
+    function editBookingItem(kind,id='',serviceId=''){
+      if(!connected||pending||view!=='catalog'||!catalogReady)return;
+      const isService=kind==='service';
+      const item=id?(isService?catalogServices:catalogExtras).find(x=>x.id===id):null;
+      const parent=isService?null:catalogServices.find(x=>x.id===serviceId);
+      if((id&&!item)||(!isService&&!parent))return;
+      catalogEditing={kind,id,serviceId};
+      el('catalogForm').reset();
+      el('catalogForm').hidden=false;
+      el('catalogFormTitle').textContent=(id?'Modifier ':'Ajouter ')+(isService?'une prestation':'un supplément');
+      el('catalogParent').hidden=isService;
+      el('catalogParent').textContent=parent?'Pour : '+parent.name:'';
+      el('catalogCategoryRow').hidden=!isService;
+      el('catalogCategory').required=isService;
+      el('catalogCategory').value=item&&isService?item.category:'';
+      el('catalogName').value=item?item.name:'';
+      el('catalogDuration').min=isService?'1':'0';
+      el('catalogDuration').value=item?String(item.duration_minutes):'';
+      el('catalogPrice').value=item?(Number(item.price_cents)/100).toFixed(2):'';
+      el('catalogActive').value=item?String(item.active):'1';
+      el('catalogFormStatus').textContent='';
+      el('catalogForm').scrollIntoView({block:'start',behavior:'smooth'});
+      el('catalogName').focus();
+    }
+    function closeCatalogForm(){
+      if(pending)return;
+      catalogEditing=null;
+      el('catalogForm').reset();
+      el('catalogForm').hidden=true;
+      el('catalogFormStatus').textContent='';
+    }
+
+    el('catalogForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+      if(!connected||pending||!catalogReady||!catalogEditing||view!=='catalog')return;
+      const edit={...catalogEditing};
+      const duration=el('catalogDuration').value;
+      const price=el('catalogPrice').value;
+      if(!/^\d+$/.test(duration)||!/^\d+(?:\.\d{1,2})?$/.test(price)){
+        el('catalogFormStatus').textContent='Vérifie la durée et le tarif (deux décimales au maximum).';return;
+      }
+      const values={id:edit.id,name:el('catalogName').value.trim(),duration_minutes:duration,
+        price_cents:String(Math.round(Number(price)*100)),active:el('catalogActive').value};
+      if(edit.kind==='service')values.category=el('catalogCategory').value.trim();
+      else values.service_id=edit.serviceId;
+      setPending(true);
+      el('catalogFormStatus').textContent='Enregistrement…';
+      let saved=false;
+      try{
+        assignCatalog(await api(edit.kind==='service'?'saveBookingService':'saveBookingExtra',values));
+        renderCatalog();saved=true;
+        el('catalogStatus').textContent='Enregistré ♡';
+      }catch(err){
+        if(connected){
+          catalogReady=false;
+          el('catalogStatus').textContent=(err.message||'Enregistrement impossible.')+' Actualise le catalogue avant de réessayer.';
+          el('catalogList').replaceChildren();
+        }
+      }finally{setPending(false);}
+      if(connected&&(saved||!catalogReady))closeCatalogForm();
+    });
 
     function showHome() {
       if (!connected || pending) return;
       releasePhotoUrls();
       view = 'home';
       selected = null;
+      clearCatalog();
       el('clientsPanel').hidden = true;
       el('homeContent').hidden = false;
       window.scrollTo(0,0);
@@ -1111,6 +1307,7 @@
       releasePhotoUrls();
       view = 'list';
       selected = null;
+      clearCatalog();
       el('homeContent').hidden = true;
       el('clientsPanel').hidden = false;
       el('clientListView').hidden = false;
