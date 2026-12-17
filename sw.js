@@ -13,10 +13,14 @@ self.addEventListener('push',e=>{
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
   e.waitUntil((async()=>{
-    const url=new URL('./',self.registration.scope).href;
+    const base=new URL('./',self.registration.scope);
     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    const client=windows.find(c=>c.url===url||c.url===url+'index.html');
-    if(client){await client.focus();return;}
-    await self.clients.openWindow(url);
+    const client=windows.find(c=>{
+      const u=new URL(c.url);
+      return u.origin===base.origin&&(u.pathname===base.pathname||u.pathname===base.pathname+'index.html');
+    });
+    if(client){await client.focus();client.postMessage({type:'LB_OPEN_AGENDA'});return;}
+    base.searchParams.set('ouvrir','agenda');
+    await self.clients.openWindow(base.href);
   })());
 });
