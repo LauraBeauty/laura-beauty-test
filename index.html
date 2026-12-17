@@ -502,6 +502,11 @@
 
       </header>
 
+      <section class="drive-panel" id="agendaNotificationBanner" hidden>
+        <p>Un nouveau rendez-vous est peut-être arrivé ♡</p>
+        <button type="button" id="notificationOpenAgenda">Ouvrir mon agenda</button>
+        <button type="button" class="secondary" id="notificationDismiss">Plus tard</button>
+      </section>
       <section class="drive-panel" id="drivePanel">
         <h3>Google Drive • Photos privées</h3>
         <p id="driveStatus" role="status" aria-live="polite">Connecte Google Drive pour enregistrer et consulter les photos.</p>
@@ -954,6 +959,13 @@
         });
 
       window.scrollTo(0, 0);
+      if (new URL(location.href).searchParams.get('ouvrir') === 'agenda' || notificationAgendaRequested) {
+        const url = new URL(location.href);
+        url.searchParams.delete('ouvrir');
+        history.replaceState(null, '', url.href);
+        notificationAgendaRequested=false;
+        void showAgenda();
+      }
     }
 
     function openModule(name) {
@@ -978,6 +990,23 @@
     let pending = false;
     let view = 'home';
     let selected = null;
+    let notificationAgendaRequested=false;
+    function openAgendaFromPush(){
+      if(!connected){notificationAgendaRequested=true;return;}
+      if(!pending && view==='home'){void showAgenda();return;}
+      // Préserve les formulaires et les modifications non enregistrées.
+      el('agendaNotificationBanner').hidden=false;
+    }
+    if(typeof navigator!=='undefined'&&navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{
+      if(e.data?.type==='LB_OPEN_AGENDA')openAgendaFromPush();
+    });
+    el('notificationOpenAgenda').onclick=()=>{
+      if(!connected||pending)return;
+      if(view!=='home'&&!confirm('Ouvrir l’agenda ? Les modifications non enregistrées seront perdues.'))return;
+      el('agendaNotificationBanner').hidden=true;
+      void showAgenda();
+    };
+    el('notificationDismiss').onclick=()=>{el('agendaNotificationBanner').hidden=true;};
 
 
     function el(id) { return document.getElementById(id); }
@@ -1247,7 +1276,7 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button, #agendaNotificationBanner button').forEach(b => {
         b.disabled = value;
       });
       if (!value) { el('newClientButton').disabled = !listReady; el('newBookingService').disabled = !catalogReady; }
