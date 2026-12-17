@@ -685,6 +685,16 @@
           <label for="agendaStart">Date et heure</label><input id="agendaStart" type="datetime-local" required>
           <div class="client-toolbar"><button type="button" class="secondary" onclick="closeAgendaEditors()">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
         </form>
+        <section class="client-block">
+          <h3>Notifications de l’application</h3>
+          <p id="pushMessage" role="status">Vérification…</p>
+          <div class="client-toolbar">
+            <button type="button" class="primary" id="pushEnable" hidden>Activer mes notifications</button>
+            <button type="button" class="primary" id="pushTest" hidden>Envoyer un test</button>
+            <button type="button" class="secondary" id="pushDisable" hidden>Désactiver</button>
+          </div>
+          <p class="demo-note">Aucune information de cliente sur l’écran verrouillé.</p>
+        </section>
         <h3 id="agendaNoticeTitle" hidden>Nouvelles réservations</h3>
         <div id="agendaNotices"></div>
         <h3>Mes rendez-vous</h3><div id="agendaList"></div>
@@ -1454,10 +1464,67 @@
         }
         const [agenda,config,mailConfig]=await Promise.all([api('listAgenda',range),api('getBookingSettings'),api('getBookingCustomerMailSettings')]);
         agendaData=agenda;agendaSettings=config.settings;customerMailSettings=mailConfig.settings;
-        agendaReady=true;renderAgenda();renderAgendaSettings();renderCustomerMailSettings();agendaMessage('');
+        agendaReady=true;renderAgenda();renderAgendaSettings();renderCustomerMailSettings();agendaMessage('');void preparePush();
       }catch(e){if(connected){agendaData=null;renderAgenda();agendaMessage(e.message||'Agenda indisponible.');}}
       finally{setPending(false);}
     }
+    // Web Push: l'autorisation est demandée uniquement par un geste explicite.
+    let pushRegistration=null,pushConfig=null,pushBusy=false,pushLocalSub=null;
+    const pushMessage=t=>el('pushMessage').textContent=t;
+    function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+    function pushKey(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));}
+    function pushButtons(active,ready){
+      el('pushEnable').hidden=active||!ready;
+      el('pushTest').hidden=!active||!ready;
+      el('pushDisable').hidden=!active;
+    }
+    async function preparePush(){
+      if(pushBusy)return;
+      pushButtons(false,false);
+      if(!pushSupported()){pushMessage('Sur iPhone, ajoute Laura Beauty Pro à l’écran d’accueil depuis Safari, puis ouvre son icône.');return;}
+      try{
+        pushRegistration=await navigator.serviceWorker.register('./sw.js');
+        pushRegistration=await navigator.serviceWorker.ready;
+        pushConfig=await api('pushConfig');
+        const sub=pushLocalSub=await pushRegistration.pushManager.getSubscription();
+        if(!pushConfig.enabled){pushButtons(!!sub,false);pushMessage('Notifications bientôt disponibles.');return;}
+        const active=sub&&(await api('pushStatus',{endpoint:sub.endpoint})).subscribed;
+        pushButtons(!!active,true);
+        pushMessage(active?'Notifications activées sur cet appareil ♡':Notification.permission==='denied'?'Autorise les notifications dans les réglages de ton appareil.':'Reçois une alerte même quand l’application est fermée.');
+      }catch{pushMessage('Notifications pas encore disponibles.');}
+    }
+    async function enablePush(){
+      if(pushBusy||!connected||!pushRegistration||!pushConfig?.enabled)return;
+      pushBusy=true;
+      try{
+        if(Notification.permission==='denied')throw Error('Autorisation refusée. Vérifie les réglages de ton appareil.');
+        let sub=pushLocalSub;
+        const key=pushKey(pushConfig.publicKey);
+        if(sub&&sub.options.applicationServerKey&&new Uint8Array(sub.options.applicationServerKey).some((b,i)=>b!==key[i])){
+          await api('pushUnsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();pushLocalSub=null;pushMessage('Ancien abonnement retiré. Appuie de nouveau pour activer.');return;
+        }
+        if(!sub)sub=await pushRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+        pushLocalSub=sub;
+        const data=sub.toJSON();
+        await api('pushSubscribe',{endpoint:sub.endpoint,p256dh:data.keys.p256dh,auth:data.keys.auth});
+        pushButtons(true,true);pushMessage('Notifications activées sur cet appareil ♡');
+      }catch(e){pushMessage(e.message||'Activation impossible.');}
+      finally{pushBusy=false;}
+    }
+    async function testPush(){
+      if(pushBusy||!connected)return;pushBusy=true;
+      try{const sub=await pushRegistration.pushManager.getSubscription();if(!sub)throw Error('Active les notifications.');await api('pushTest',{endpoint:sub.endpoint});pushMessage('Notification envoyée au service push. Vérifie sa réception sur ton appareil.');}
+      catch(e){pushMessage(e.message||'Envoi impossible.');}finally{pushBusy=false;}
+    }
+    async function disablePush(){
+      if(pushBusy||!connected)return;pushBusy=true;
+      try{const sub=await pushRegistration.pushManager.getSubscription();if(sub){await api('pushUnsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}pushLocalSub=null;pushButtons(false,!!pushConfig?.enabled);pushMessage('Notifications désactivées sur cet appareil.');}
+      catch(e){pushMessage(e.message||'Désactivation impossible.');}finally{pushBusy=false;}
+    }
+    el('pushEnable').onclick=enablePush;
+    el('pushTest').onclick=testPush;
+    el('pushDisable').onclick=disablePush;
+
     function renderAgendaSettings(){
       if(!agendaSettings)return;
       el('settingStep').value=String(agendaSettings.step_minutes);
