@@ -88,7 +88,7 @@ footer{text-align:center;margin:25px 0}
 const API='https://laura-beauty-pro-api.bylaura-beautyclub.workers.dev';
 const $=id=>document.getElementById(id);
 let token=new URLSearchParams(location.hash.slice(1)).get('t')||'';
-let services=[],extras=[],selected=null,quoted=null,locked=false;
+let services=[],extras=[],selected=null,quoted=null,locked=false,accessLost=false;
 const fmt=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function local(n){const p=Object.fromEntries(fmt.formatToParts(new Date(n)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;}
 function midnight(day){
@@ -105,12 +105,21 @@ const dateTime=n=>new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',we
 function msg(s){$('status').textContent=s;}
 function showResult(s){msg(s);$('status').scrollIntoView?.({block:'center',behavior:'auto'});}
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
-function busy(v){locked=v;document.querySelectorAll('button,input,select').forEach(n=>n.disabled=v);if(!v)updateWeekButtons();}
+function busy(v){locked=v||accessLost;document.querySelectorAll('button,input,select').forEach(n=>n.disabled=locked);if(!locked)updateWeekButtons();}
 function updateWeekButtons(){ $('prevWeek').disabled=!$('day').value||$('day').value<=$('day').min; }
 function clearSlots(){selected=null;quoted=null;$('slots').replaceChildren();$('slotsStatus').textContent='';$('confirmBox').hidden=true;}
+function lockPrivateView(message){
+ accessLost=true;token='';services=[];extras=[];clearSlots();
+ for(const id of ['service','extras','mine'])$(id).replaceChildren();
+ $('quote').textContent='';$('selection').textContent='';
+ for(const id of ['reservation','minePanel','clubNav'])$(id).hidden=true;
+ msg(message);busy(true);
+}
 async function call(action,values={}){
+ if(accessLost)throw Error('Ce lien ne permet plus d’accéder aux réservations.');
  const response=await fetch(API,{method:'POST',body:new URLSearchParams({action,bookingToken:token,...values}),credentials:'omit',cache:'no-store',redirect:'error'});
  const d=await response.json();
+ if(response.status===401||response.status===403)lockPrivateView(d.message||'Ce lien est invalide ou expiré. Contacte Laura.');
  if(!response.ok||d.status!=='ok')throw Error(d.message||'La réservation est temporairement indisponible.');
  return d;
 }
@@ -154,7 +163,7 @@ async function loadSlots(){
    row.append(b);
   }
   $('slotsStatus').textContent=data.slots.length?'Choisis un créneau disponible.':'Aucun créneau disponible sur ces sept jours. Essaie la semaine suivante.';
- }catch(e){$('slotsStatus').textContent=e.message;}
+ }catch(e){if(!accessLost)$('slotsStatus').textContent=e.message;}
  finally{busy(false);}
 }
 async function loadMine(){
@@ -163,7 +172,7 @@ async function loadMine(){
  const upcoming=d.appointments.filter(a=>a.status==='planned'&&Date.parse(a.start_at)>=now).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
  const history=d.appointments.filter(a=>!upcoming.includes(a)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
  function renderGroup(title,items){if(!items.length)return;$('mine').append(el('h3',title));for(const a of items){
-  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)),el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));$('mine').append(card);
+  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));$('mine').append(card);
  }}
  if(!upcoming.length)$('mine').append(el('p','Aucun rendez-vous à venir.'));
  renderGroup('À venir',upcoming);renderGroup('Historique récent',history);
@@ -176,8 +185,8 @@ $('reserve').onclick=async()=>{
  try{
   await call('publicBookingCreate',{service_id:$('service').value,extra_ids:JSON.stringify(choices()),start_at,expected_duration,expected_price});
   success=true;clearSlots();showResult('Rendez-vous confirmé ♡');
- }catch(e){clearSlots();showResult(e.message+' Vérifie « Mes rendez-vous » avant de réessayer.');}
- finally{if(success){try{await loadMine();}catch(e){msg('Rendez-vous confirmé. Actualise ensuite tes rendez-vous.');}}busy(false);}
+ }catch(e){clearSlots();if(!accessLost)showResult(e.message+' Vérifie « Mes rendez-vous » avant de réessayer.');}
+ finally{if(success){try{await loadMine();}catch(e){if(!accessLost)msg('Rendez-vous confirmé. Actualise ensuite tes rendez-vous.');}}busy(false);}
 };
 $('refreshMine').onclick=async()=>{if(locked)return;busy(true);try{await loadMine();}catch(e){msg(e.message)}finally{busy(false)}};
 $('findSlots').onclick=loadSlots;
