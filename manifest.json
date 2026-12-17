@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "Laura Beauty Pro",
+  "short_name": "Laura Beauty Pro",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efdbe2",
+  "theme_color": "#946074",
+  "icons": [{"src":"pro-icon.png","sizes":"1254x1254","type":"image/png","purpose":"any"}]
+}
