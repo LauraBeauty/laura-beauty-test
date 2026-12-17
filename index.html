@@ -363,6 +363,16 @@
     #catalogPanel .catalog-state {font-size:12px;font-weight:bold;color:var(--texte);}
     #catalogPanel .client-block {text-align:left;}
     #catalogPanel button:active:not(:disabled) {transform:scale(.97);}
+
+    #agendaPanel .client-block {text-align:left;}
+    #agendaPanel .client-toolbar {flex-wrap:wrap;}
+    #agendaPanel .agenda-week {flex-wrap:nowrap;}
+    #agendaPanel .agenda-week input {min-width:0;}
+    #agendaPanel .agenda-check {display:flex;align-items:center;gap:8px;font-weight:normal;}
+    #agendaPanel .agenda-check input {width:20px;flex-shrink:0;}
+    #agendaPanel #agendaInvitationResult {overflow-wrap:anywhere;user-select:all;}
+    #agendaPanel .catalog-meta {font-size:13px;color:var(--rose);}
+    #agendaPanel .catalog-state {font-size:12px;font-weight:bold;}
     </style>
 </head>
 
@@ -522,7 +532,7 @@
 
         <div>
           <strong>Mes rendez-vous du jour</strong>
-          <p>Agenda bientôt disponible.</p>
+          <p>Ouvre ton agenda pour gérer les rendez-vous.</p>
         </div>
 
       </div>
@@ -631,6 +641,11 @@
             <label for="catalogCategory">Catégorie (ex. Ongles, Cils)</label>
             <input id="catalogCategory" maxlength="80">
           </div>
+          <div id="catalogGroupRow" hidden>
+            <label for="catalogGroup">Groupe de choix exclusif (facultatif)</label>
+            <input id="catalogGroup" maxlength="80" placeholder="Ex. nail art">
+            <p class="demo-note">Deux suppléments du même groupe ne peuvent pas être sélectionnés ensemble. Laisse vide si le supplément est cumulable.</p>
+          </div>
           <label for="catalogDuration">Durée en minutes</label>
           <input id="catalogDuration" type="number" inputmode="numeric" min="0" max="1440" step="1" required>
           <label for="catalogPrice">Tarif en euros (€)</label>
@@ -644,6 +659,88 @@
           </div>
         </form>
         <div id="catalogList"></div>
+      </section>
+      <section id="agendaPanel" class="client-panel" hidden>
+        <button class="secondary" onclick="showHome()">‹ Accueil</button>
+        <h2>Mon agenda ♡</h2>
+        <p class="demo-note">Bêta privée • heures de Bruxelles. FamilyWall reste indépendant. N’inscris que des clientes fictives dans cette version.</p>
+        <p id="agendaStatus" role="status" aria-live="polite"></p>
+        <div class="client-toolbar agenda-week">
+          <button type="button" class="secondary" onclick="agendaWeek(-1)">‹</button>
+          <input type="date" id="agendaDate" aria-label="Début de semaine">
+          <button type="button" class="secondary" onclick="agendaWeek(1)">›</button>
+        </div>
+        <div class="client-toolbar">
+          <button type="button" class="secondary" onclick="loadAgenda(true)">Actualiser</button>
+          <button type="button" class="primary" onclick="editAgendaAppointment()">+ Rendez-vous</button>
+        </div>
+        <form id="agendaForm" class="client-block" hidden>
+          <h3 id="agendaFormTitle"></h3>
+          <div id="agendaNewFields">
+            <label for="agendaClient">Cliente test</label><select id="agendaClient"></select>
+            <label for="agendaService">Prestation</label><select id="agendaService"></select>
+            <div id="agendaExtraChoices"></div><p id="agendaQuote"></p>
+            <label for="agendaNotes">Notes</label><textarea id="agendaNotes" maxlength="2000"></textarea>
+          </div>
+          <label for="agendaStart">Date et heure</label><input id="agendaStart" type="datetime-local" required>
+          <div class="client-toolbar"><button type="button" class="secondary" onclick="closeAgendaEditors()">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+        </form>
+        <h3 id="agendaNoticeTitle" hidden>Nouvelles réservations</h3>
+        <div id="agendaNotices"></div>
+        <h3>Mes rendez-vous</h3><div id="agendaList"></div>
+        <div class="client-toolbar"><h3>Mes disponibilités</h3><button type="button" class="primary" onclick="editAgendaOpening()">+ Ouvrir</button></div>
+        <form id="openingForm" class="client-block" hidden>
+          <h3>Plage de réservation</h3>
+          <label for="openingStart">Début</label><input id="openingStart" type="datetime-local" required>
+          <label for="openingEnd">Fin</label><input id="openingEnd" type="datetime-local" required>
+          <label for="openingActive">Statut</label><select id="openingActive"><option value="1">Ouverte</option><option value="0">Fermée</option></select>
+          <div class="client-toolbar"><button type="button" class="secondary" onclick="closeAgendaEditors()">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+        </form>
+        <div id="availabilityList"></div>
+        <section class="client-block">
+          <h3>Réglages de réservation</h3>
+          <form id="bookingSettingsForm">
+            <label for="settingStep">Intervalle entre horaires proposés (minutes)</label>
+            <select id="settingStep"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option><option>60</option></select>
+            <label for="settingBreak">Pause minimum entre deux clientes (minutes)</label>
+            <input id="settingBreak" type="number" min="0" max="120" step="1" required>
+            <label for="settingNotice">Réservation au minimum (minutes à l’avance)</label>
+            <input id="settingNotice" type="number" min="0" max="10080" step="1" required>
+            <label for="settingDays">Réservation au maximum (jours à l’avance)</label>
+            <input id="settingDays" type="number" min="1" max="90" step="1" required>
+            <label for="settingMaxFuture">Nombre de rendez-vous futurs par cliente</label>
+            <input id="settingMaxFuture" type="number" min="1" max="10" step="1" required>
+            <p class="demo-note">La pause s’applique aux nouvelles réservations et déplacements ; elle ne déplace pas les rendez-vous existants.</p>
+            <button type="submit" class="primary">Enregistrer les réglages</button>
+          </form>
+        </section>
+        <section class="client-block">
+          <h3>Rappels et relances par e-mail</h3>
+          <p class="demo-note">Brouillon optionnel : les envois restent désactivés tant que le relais n’est pas validé. Utilise exclusivement des adresses de test. Renseigne les choix de chaque cliente séparément.</p>
+          <form id="customerMailSettingsForm">
+            <label for="customerReminderMinutes">Rappel avant rendez-vous (minutes)</label>
+            <input id="customerReminderMinutes" type="number" min="60" max="10080" step="1" required>
+            <label for="customerFollowupDays">Relance après la dernière prestation (jours)</label>
+            <input id="customerFollowupDays" type="number" min="7" max="180" step="1" required>
+            <button type="submit" class="primary">Enregistrer les délais</button>
+          </form>
+          <label for="contactClient">Cliente fictive</label><select id="contactClient"></select>
+          <button type="button" class="secondary" id="loadContact">Afficher les préférences</button>
+          <form id="customerContactForm" hidden>
+            <label for="customerEmail">E-mail de test (facultatif)</label>
+            <input type="email" id="customerEmail" maxlength="254">
+            <label class="agenda-check"><input type="checkbox" id="customerAppointmentOptIn"> Accepte les rappels de rendez-vous</label>
+            <label class="agenda-check"><input type="checkbox" id="customerFollowupOptIn"> Accepte les relances après une prestation</label>
+            <button type="submit" class="primary">Enregistrer les préférences</button>
+          </form>
+        </section>
+        <section class="client-block">
+          <h3>Invitation de réservation privée</h3>
+          <p>Pour les tests uniquement. La réservation publique reste fermée par défaut.</p>
+          <label for="invitationClient">Cliente fictive</label><select id="invitationClient"></select>
+          <div class="history-actions"><button type="button" id="makeInvitation" class="primary">Créer un lien privé</button><button id="revokeInvitation" class="secondary" type="button">Révoquer le lien</button></div>
+          <p id="agendaInvitationResult" hidden></p>
+        </section>
       </section>
       <nav class="bottom-nav" aria-label="Navigation">
 
@@ -857,6 +954,7 @@
 
       if (name === 'Mes clientes') { showClients(); return; }
       if (name === 'Prestations & tarifs') { showCatalog(); return; }
+      if (name === 'Rendez-vous') { showAgenda(); return; }
       document.getElementById('moduleTitle').textContent =
         name;
 
@@ -1102,6 +1200,7 @@
       el('clientList').replaceChildren();
       el('clientDetail').replaceChildren();
       clearCatalog();
+      agendaClear();
       el('clientForm').reset();
       el('clientSearch').value = '';
       selected = null;
@@ -1138,7 +1237,7 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #dashboard .nav-button, #drivePanel button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button').forEach(b => {
         b.disabled = value;
       });
       if (!value) { el('newClientButton').disabled = !listReady; el('newBookingService').disabled = !catalogReady; }
@@ -1168,7 +1267,7 @@
     async function showCatalog(){
       if(!connected||pending)return;
       releasePhotoUrls();
-      view='catalog'; selected=null;
+      view='catalog'; selected=null; agendaClear();
       el('homeContent').hidden=true;
       el('clientsPanel').hidden=true;
       clearCatalog();
@@ -1219,7 +1318,7 @@
         const extras=catalogExtras.filter(e=>e.service_id===s.id);
         for(const x of extras){
           const row=catalogNode('div',undefined,'catalog-extra');
-          row.append(catalogNode('strong',x.name),catalogNode('div','+'+catalogDuration(x.duration_minutes)+' • +'+catalogMoney(x.price_cents)+(Number(x.active)===1?'':' • Désactivé'),'catalog-meta'));
+          row.append(catalogNode('strong',x.name),catalogNode('div','+'+catalogDuration(x.duration_minutes)+' • +'+catalogMoney(x.price_cents)+(Number(x.active)===1?'':' • Désactivé')+(x.group_name?' • Choix : '+x.group_name:''),'catalog-meta'));
           const btns=catalogNode('div',undefined,'history-actions');
           btns.append(catalogButton('Modifier le supplément',()=>editBookingItem('extra',x.id,s.id)));
           row.append(btns);
@@ -1244,6 +1343,8 @@
       el('catalogCategoryRow').hidden=!isService;
       el('catalogCategory').required=isService;
       el('catalogCategory').value=item&&isService?item.category:'';
+      el('catalogGroupRow').hidden=isService;
+      el('catalogGroup').value=item&&!isService?item.group_name||'':'';
       el('catalogName').value=item?item.name:'';
       el('catalogDuration').min=isService?'1':'0';
       el('catalogDuration').value=item?String(item.duration_minutes):'';
@@ -1273,7 +1374,7 @@
       const values={id:edit.id,name:el('catalogName').value.trim(),duration_minutes:duration,
         price_cents:String(Math.round(Number(price)*100)),active:el('catalogActive').value};
       if(edit.kind==='service')values.category=el('catalogCategory').value.trim();
-      else values.service_id=edit.serviceId;
+      else {values.service_id=edit.serviceId;values.group_name=el('catalogGroup').value.trim();}
       setPending(true);
       el('catalogFormStatus').textContent='Enregistrement…';
       let saved=false;
@@ -1291,12 +1392,293 @@
       if(connected&&(saved||!catalogReady))closeCatalogForm();
     });
 
+    // Agenda administratif et ouvertures à la réservation.
+    let agendaData=null, agendaServices=[], agendaExtras=[], agendaClients=[], agendaReady=false;
+    let agendaOpeningId='', agendaMoveId='';
+    let agendaSettings=null,customerMailSettings=null,customerContactId='';
+    const brusselsFormatter=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    function brusselsLocal(value){
+      const p=Object.fromEntries(brusselsFormatter.formatToParts(new Date(value)).map(x=>[x.type,x.value]));
+      return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;
+    }
+    function brusselsDate(value){return brusselsLocal(value).slice(0,10);}
+    function localToUtc(value){
+      if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw new Error('Choisis une date et une heure valides.');
+      const tentative=Date.parse(value+':00Z'), matches=[];
+      if(!Number.isFinite(tentative))throw new Error('Date invalide.');
+      for(let offset=-180;offset<=180;offset+=15){
+        const timestamp=tentative+offset*60000;
+        if(brusselsLocal(timestamp)===value)matches.push(timestamp);
+      }
+      if(matches.length!==1)throw new Error('Cette heure est ambiguë ou inexistante lors du changement d’heure. Choisis-en une autre.');
+      return new Date(matches[0]).toISOString();
+    }
+    function addDays(day,n){
+      const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);
+    }
+    function agendaDisplay(value){
+      return new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
+    }
+    function agendaClear(){
+      agendaData=null;agendaServices=[];agendaExtras=[];agendaClients=[];agendaReady=false;agendaSettings=null;customerMailSettings=null;customerContactId='';el('bookingSettingsForm').reset();el('customerMailSettingsForm').reset();el('customerContactForm').reset();el('customerContactForm').hidden=true;el('contactClient').replaceChildren();
+      agendaOpeningId='';agendaMoveId='';
+      el('agendaPanel').hidden=true;el('agendaForm').hidden=true;el('openingForm').hidden=true;
+      el('agendaForm').reset();el('openingForm').reset();
+      el('agendaList').replaceChildren();el('availabilityList').replaceChildren();el('agendaNotices').replaceChildren();
+      el('agendaStatus').textContent='';el('agendaInvitationResult').textContent='';el('agendaInvitationResult').hidden=true;
+      el('agendaExtraChoices').replaceChildren();el('agendaClient').replaceChildren();el('agendaService').replaceChildren();el('invitationClient').replaceChildren();
+    }
+    function agendaMessage(message){el('agendaStatus').textContent=message;}
+    function agendaRange(){
+      const day=el('agendaDate').value;
+      return {from:localToUtc(day+'T00:00'),to:localToUtc(addDays(day,7)+'T00:00')};
+    }
+    async function showAgenda(){
+      if(!connected||pending)return;
+      releasePhotoUrls();clearCatalog();agendaClear();
+      view='agenda';selected=null;
+      el('homeContent').hidden=true;el('clientsPanel').hidden=true;el('agendaPanel').hidden=false;
+      el('agendaDate').value=brusselsDate(Date.now());
+      window.scrollTo(0,0);
+      await loadAgenda(true);
+    }
+    async function loadAgenda(refreshLists=false){
+      if(!connected||pending||view!=='agenda')return;
+      let range;
+      try{range=agendaRange();}catch(e){agendaMessage(e.message);return;}
+      agendaReady=false;setPending(true);agendaMessage('Chargement…');
+      try{
+        if(refreshLists||!agendaServices.length){
+          const [catalog,people]=await Promise.all([api('listBookingCatalog'),api('listClients')]);
+          agendaServices=catalog.services;agendaExtras=catalog.extras;agendaClients=people.clients;
+        }
+        const [agenda,config,mailConfig]=await Promise.all([api('listAgenda',range),api('getBookingSettings'),api('getBookingCustomerMailSettings')]);
+        agendaData=agenda;agendaSettings=config.settings;customerMailSettings=mailConfig.settings;
+        agendaReady=true;renderAgenda();renderAgendaSettings();renderCustomerMailSettings();agendaMessage('');
+      }catch(e){if(connected){agendaData=null;renderAgenda();agendaMessage(e.message||'Agenda indisponible.');}}
+      finally{setPending(false);}
+    }
+    function renderAgendaSettings(){
+      if(!agendaSettings)return;
+      el('settingStep').value=String(agendaSettings.step_minutes);
+      el('settingBreak').value=String(agendaSettings.break_minutes);
+      el('settingNotice').value=String(agendaSettings.min_notice_minutes);
+      el('settingDays').value=String(agendaSettings.max_days);
+      el('settingMaxFuture').value=String(agendaSettings.max_future_per_client);
+    }
+    el('bookingSettingsForm').addEventListener('submit',async e=>{
+      e.preventDefault();if(!connected||pending||view!=='agenda'||!agendaReady)return;
+      const values={step_minutes:el('settingStep').value,break_minutes:el('settingBreak').value,min_notice_minutes:el('settingNotice').value,max_days:el('settingDays').value,max_future_per_client:el('settingMaxFuture').value};
+      setPending(true);
+      try{
+        const data=await api('saveBookingSettings',values);agendaSettings=data.settings;
+        renderAgendaSettings();agendaMessage('Réglages enregistrés ♡');
+      }catch(e){if(connected)agendaMessage(e.message||'Réglages indisponibles.');}
+      finally{setPending(false);}
+    });
+    function renderCustomerMailSettings(){
+      if(!customerMailSettings)return;
+      el('customerReminderMinutes').value=String(customerMailSettings.reminder_minutes);
+      el('customerFollowupDays').value=String(customerMailSettings.followup_days);
+    }
+    el('customerMailSettingsForm').addEventListener('submit',async e=>{
+      e.preventDefault();if(!connected||pending||view!=='agenda'||!agendaReady)return;
+      setPending(true);
+      try{
+        const data=await api('saveBookingCustomerMailSettings',{reminder_minutes:el('customerReminderMinutes').value,followup_days:el('customerFollowupDays').value});
+        customerMailSettings=data.settings;renderCustomerMailSettings();agendaMessage('Délais enregistrés ♡');
+      }catch(e){if(connected)agendaMessage(e.message||'Réglages indisponibles.');}
+      finally{setPending(false);}
+    });
+    el('contactClient').onchange=()=>{
+      customerContactId='';el('customerContactForm').reset();el('customerContactForm').hidden=true;
+    };
+    el('loadContact').onclick=async()=>{
+      if(!connected||pending||!agendaReady||view!=='agenda')return;
+      const client_id=el('contactClient').value;
+      if(!client_id){agendaMessage('Choisis une cliente.');return;}
+      customerContactId='';el('customerContactForm').reset();el('customerContactForm').hidden=true;
+      setPending(true);
+      try{
+        const data=await api('getBookingContact',{client_id});customerContactId=client_id;
+        el('customerEmail').value=data.contact.email||'';
+        el('customerAppointmentOptIn').checked=Number(data.contact.appointment_opt_in)===1;
+        el('customerFollowupOptIn').checked=Number(data.contact.followup_opt_in)===1;
+        el('customerContactForm').hidden=false;agendaMessage('');
+      }catch(e){if(connected)agendaMessage(e.message||'Préférences indisponibles.');}
+      finally{setPending(false);}
+    };
+    el('customerContactForm').addEventListener('submit',async e=>{
+      e.preventDefault();if(!connected||pending||!agendaReady||view!=='agenda'||!customerContactId)return;
+      const values={client_id:customerContactId,email:el('customerEmail').value.trim(),appointment_opt_in:el('customerAppointmentOptIn').checked?'1':'0',followup_opt_in:el('customerFollowupOptIn').checked?'1':'0'};
+      setPending(true);
+      try{await api('saveBookingContact',values);agendaMessage('Préférences enregistrées ♡');}
+      catch(e){if(connected)agendaMessage(e.message||'Enregistrement impossible.');}
+      finally{setPending(false);}
+    });
+    function agendaWeek(n){
+      if(pending)return;
+      el('agendaDate').value=addDays(el('agendaDate').value,n*7);closeAgendaEditors();loadAgenda();
+    }
+    function agendaOptionList(select,items,label,placeholder){
+      select.replaceChildren();
+      const p=document.createElement('option');p.value='';p.textContent=placeholder;select.append(p);
+      for(const item of items){const o=document.createElement('option');o.value=item.id;o.textContent=label(item);select.append(o);}
+    }
+    function agendaButton(text,fn,primary=false){
+      const b=catalogNode('button',text,primary?'primary':'secondary');b.type='button';b.onclick=fn;return b;
+    }
+    function renderAgenda(){
+      const list=el('agendaList'),availability=el('availabilityList'),notices=el('agendaNotices');
+      list.replaceChildren();availability.replaceChildren();notices.replaceChildren();
+      if(!agendaData)return;
+      for(const a of agendaData.notices||[]){
+        const card=catalogNode('article',undefined,'client-block');
+        card.append(catalogNode('strong','Nouvelle réservation • '+(a.client_name||'Cliente')),catalogNode('p',agendaDisplay(a.start_at)+' — '+a.service+' • '+catalogDuration(a.duration_minutes)+' • '+catalogMoney(a.price_cents)));
+        if(a.status==='cancelled')card.append(catalogNode('p','Annulé'));
+        card.append(agendaButton('Noté dans mon agenda',()=>agendaAction('ackBookingNotice',{id:a.appointment_id})));
+        notices.append(card);
+      }
+      el('agendaNoticeTitle').hidden=!(agendaData.notices||[]).length;
+      if(!agendaData.appointments.length)list.append(catalogNode('p','Aucun rendez-vous cette semaine.'));
+      for(const a of agendaData.appointments){
+        const card=catalogNode('article',undefined,'client-block');
+        const end=new Date(Date.parse(a.start_at)+Number(a.duration_minutes)*60000);
+        const status={planned:'Prévu',completed:'Terminé',cancelled:'Annulé'}[a.status]||a.status;
+        card.append(catalogNode('h3',a.client_name||'Cliente'),catalogNode('div',agendaDisplay(a.start_at)+' – '+new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',hour:'2-digit',minute:'2-digit'}).format(end),'catalog-meta'));
+        card.append(catalogNode('p',a.service+' • '+catalogDuration(a.duration_minutes)+' • '+catalogMoney(a.price_cents)));
+        for(const x of (agendaData.extras||[]).filter(x=>x.appointment_id===a.id))card.append(catalogNode('p','+ '+x.name));
+        if(a.notes)card.append(catalogNode('p',a.notes));
+        card.append(catalogNode('div',status,'catalog-state'));
+        if(a.status==='planned'){
+          const buttons=catalogNode('div',undefined,'history-actions');
+          buttons.append(agendaButton('Déplacer',()=>editAgendaAppointment(a)),agendaButton('Annuler',()=>{if(confirm('Annuler ce rendez-vous ?'))agendaAction('cancelAppointment',{id:a.id,confirm:'yes'});}));
+          if(Date.parse(a.start_at)<=Date.now())buttons.append(agendaButton('Terminer',()=>{if(confirm('Enregistrer ce rendez-vous dans l’historique de la cliente ?'))agendaAction('completeAppointment',{id:a.id,confirm:'yes'});},true));
+          card.append(buttons);
+        }
+        list.append(card);
+      }
+      if(!agendaData.openings.length)availability.append(catalogNode('p','Aucune disponibilité ouverte cette semaine.'));
+      for(const w of agendaData.openings){
+        const row=catalogNode('article',undefined,'client-block');
+        row.append(catalogNode('strong',agendaDisplay(w.start_at)+' → '+agendaDisplay(w.end_at)),catalogNode('p',Number(w.active)===1?'Ouverte aux réservations':'Fermée'));
+        row.append(agendaButton('Modifier',()=>editAgendaOpening(w)));
+        availability.append(row);
+      }
+      agendaOptionList(el('invitationClient'),agendaClients, c=>c.name,'Choisir une cliente test');
+      agendaOptionList(el('contactClient'),agendaClients,c=>c.name,'Choisir une cliente test');
+      customerContactId='';el('customerContactForm').reset();el('customerContactForm').hidden=true;
+    }
+    function closeAgendaEditors(){
+      if(pending)return;
+      agendaOpeningId='';agendaMoveId='';
+      el('agendaForm').hidden=true;el('openingForm').hidden=true;
+    }
+    function editAgendaOpening(w=null){
+      if(!connected||pending||!agendaReady)return;
+      closeAgendaEditors();
+      agendaOpeningId=w?w.id:'';
+      el('openingForm').hidden=false;
+      el('openingStart').value=w?brusselsLocal(w.start_at):el('agendaDate').value+'T09:00';
+      el('openingEnd').value=w?brusselsLocal(w.end_at):el('agendaDate').value+'T12:00';
+      el('openingActive').value=w?String(w.active):'1';
+      el('openingForm').scrollIntoView({block:'start',behavior:'smooth'});
+    }
+    function editAgendaAppointment(a=null){
+      if(!connected||pending||!agendaReady)return;
+      closeAgendaEditors();agendaMoveId=a?a.id:'';
+      el('agendaForm').hidden=false;
+      el('agendaFormTitle').textContent=a?'Déplacer le rendez-vous':'Nouveau rendez-vous manuel';
+      el('agendaNewFields').hidden=Boolean(a);
+      for(const id of ['agendaClient','agendaService'])el(id).required=!a;
+      el('agendaStart').value=a?brusselsLocal(a.start_at):el('agendaDate').value+'T09:00';
+      if(!a){
+        agendaOptionList(el('agendaClient'),agendaClients,c=>c.name,'Choisir une cliente test');
+        agendaOptionList(el('agendaService'),agendaServices.filter(s=>Number(s.active)===1),s=>s.name,'Choisir une prestation');
+        el('agendaNotes').value='';
+        renderAgendaExtras();
+      }else el('agendaExtraChoices').replaceChildren();
+      el('agendaForm').scrollIntoView({block:'start',behavior:'smooth'});
+    }
+    function renderAgendaExtras(){
+      const serviceId=el('agendaService').value;
+      const root=el('agendaExtraChoices');root.replaceChildren();
+      for(const x of agendaExtras.filter(x=>x.service_id===serviceId&&Number(x.active)===1)){
+        const label=document.createElement('label');label.className='agenda-check';
+        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=x.id;checkbox.bookingGroup=x.group_name||'';checkbox.onchange=()=>{if(checkbox.checked&&checkbox.bookingGroup)for(const other of root.querySelectorAll('input:checked'))if(other!==checkbox&&other.bookingGroup===checkbox.bookingGroup)other.checked=false;agendaQuote();};
+        label.append(checkbox,document.createTextNode(x.name+' (+'+catalogDuration(x.duration_minutes)+', +'+catalogMoney(x.price_cents)+')'+(x.group_name?' • '+x.group_name:'')));
+        root.append(label);
+      }
+      agendaQuote();
+    }
+    function agendaChosenExtras(){return [...el('agendaExtraChoices').querySelectorAll('input:checked')].map(e=>e.value);}
+    function agendaQuote(){
+      const service=agendaServices.find(s=>s.id===el('agendaService').value);
+      if(!service){el('agendaQuote').textContent='';return;}
+      const ids=agendaChosenExtras();
+      const extras=agendaExtras.filter(x=>ids.includes(x.id));
+      const d=Number(service.duration_minutes)+extras.reduce((n,x)=>n+Number(x.duration_minutes),0);
+      const p=Number(service.price_cents)+extras.reduce((n,x)=>n+Number(x.price_cents),0);
+      el('agendaQuote').textContent=catalogDuration(d)+' • '+catalogMoney(p);
+    }
+    async function agendaAction(action,values){
+      if(!connected||pending||!agendaReady)return;
+      setPending(true);agendaMessage('Enregistrement…');
+      let saved=false;
+      try{await api(action,values);saved=true;}
+      catch(e){if(connected)agendaMessage((e.message||'Modification impossible.')+' Actualise avant de réessayer.');}
+      finally{setPending(false);}
+      if(saved&&connected){closeAgendaEditors();await loadAgenda();}
+    }
+    el('openingForm').addEventListener('submit',e=>{
+      e.preventDefault();if(pending)return;
+      try{
+        return agendaAction('saveAvailability',{id:agendaOpeningId,start_at:localToUtc(el('openingStart').value),end_at:localToUtc(el('openingEnd').value),active:el('openingActive').value});
+      }catch(e){agendaMessage(e.message);}
+    });
+    el('agendaForm').addEventListener('submit',e=>{
+      e.preventDefault();if(pending)return;
+      try{
+        const start_at=localToUtc(el('agendaStart').value);
+        return agendaMoveId?agendaAction('rescheduleAppointment',{id:agendaMoveId,start_at}):
+          agendaAction('createAppointment',{client_id:el('agendaClient').value,service_id:el('agendaService').value,extra_ids:JSON.stringify(agendaChosenExtras()),start_at,notes:el('agendaNotes').value});
+      }catch(e){agendaMessage(e.message);}
+    });
+    el('agendaService').onchange=renderAgendaExtras;
+    el('agendaDate').onchange=()=>{if(!pending){closeAgendaEditors();loadAgenda();}};
+    el('makeInvitation').onclick=async()=>{
+      if(!connected||pending||!agendaReady)return;
+      const client_id=el('invitationClient').value;
+      if(!client_id){agendaMessage('Choisis une cliente.');return;}
+      if(!confirm('Créer un nouveau lien privé ? Le lien précédent de cette cliente sera révoqué.'))return;
+      setPending(true);
+      try{
+        const data=await api('createBookingInvitation',{client_id});
+        const link=new URL('booking.html',location.href);link.hash='t='+data.token;
+        el('agendaInvitationResult').textContent=link.href;
+        el('agendaInvitationResult').hidden=false;
+        agendaMessage('Lien privé de test créé. Ne pas partager à de vraies clientes.');
+      }catch(e){if(connected)agendaMessage(e.message||'Création impossible.');}
+      finally{setPending(false);}
+    };
+    el('revokeInvitation').onclick=async()=>{
+      if(!connected||pending||!agendaReady)return;
+      const client_id=el('invitationClient').value;
+      if(!client_id)return agendaMessage('Choisis une cliente.');
+      if(!confirm('Révoquer son lien de réservation ?'))return;
+      setPending(true);
+      try{await api('revokeBookingInvitation',{client_id});el('agendaInvitationResult').hidden=true;el('agendaInvitationResult').textContent='';agendaMessage('Lien révoqué.');}
+      catch(e){if(connected)agendaMessage(e.message);}
+      finally{setPending(false);}
+    };
+
     function showHome() {
       if (!connected || pending) return;
       releasePhotoUrls();
       view = 'home';
       selected = null;
       clearCatalog();
+      agendaClear();
       el('clientsPanel').hidden = true;
       el('homeContent').hidden = false;
       window.scrollTo(0,0);
@@ -1308,6 +1690,7 @@
       view = 'list';
       selected = null;
       clearCatalog();
+      agendaClear();
       el('homeContent').hidden = true;
       el('clientsPanel').hidden = false;
       el('clientListView').hidden = false;
