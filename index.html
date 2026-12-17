@@ -754,6 +754,11 @@
           <p>Pour les tests uniquement. La réservation publique reste fermée par défaut.</p>
           <label for="invitationClient">Cliente fictive</label><select id="invitationClient"></select>
           <div class="history-actions"><button type="button" id="makeInvitation" class="primary">Créer un lien privé</button><button id="revokeInvitation" class="secondary" type="button">Révoquer le lien</button></div>
+          <p id="invitationStatus" role="status"></p>
+          <div class="history-actions" id="invitationActions" hidden>
+            <button type="button" class="primary" id="copyInvitation">Copier le lien privé</button>
+            <button type="button" class="secondary" id="hideInvitation">Masquer le lien</button>
+          </div>
           <p id="agendaInvitationResult" hidden></p>
         </section>
       </section>
@@ -1464,7 +1469,7 @@
       el('agendaPanel').hidden=true;el('agendaForm').hidden=true;el('openingForm').hidden=true;
       el('agendaForm').reset();el('openingForm').reset();
       el('agendaList').replaceChildren();el('availabilityList').replaceChildren();el('agendaNotices').replaceChildren();
-      el('agendaStatus').textContent='';el('agendaInvitationResult').textContent='';el('agendaInvitationResult').hidden=true;
+      el('agendaStatus').textContent='';clearInvitation();
       el('agendaExtraChoices').replaceChildren();el('agendaClient').replaceChildren();el('agendaService').replaceChildren();el('invitationClient').replaceChildren();
     }
     function agendaMessage(message){el('agendaStatus').textContent=message;}
@@ -1625,6 +1630,7 @@
       const b=catalogNode('button',text,primary?'primary':'secondary');b.type='button';b.onclick=fn;return b;
     }
     function renderAgenda(){
+      clearInvitation();
       const list=el('agendaList'),availability=el('availabilityList'),notices=el('agendaNotices');
       list.replaceChildren();availability.replaceChildren();notices.replaceChildren();
       if(!agendaData)return;
@@ -1661,7 +1667,7 @@
         row.append(agendaButton('Modifier',()=>editAgendaOpening(w)));
         availability.append(row);
       }
-      agendaOptionList(el('invitationClient'),agendaClients, c=>c.name,'Choisir une cliente test');
+      agendaOptionList(el('invitationClient'),agendaClients, invitationLabel,'Choisir une cliente test');
       agendaOptionList(el('contactClient'),agendaClients,c=>c.name,'Choisir une cliente test');
       customerContactId='';el('customerContactForm').reset();el('customerContactForm').hidden=true;
     }
@@ -1726,10 +1732,22 @@
       finally{setPending(false);}
       if(saved&&connected){closeAgendaEditors();await loadAgenda();}
     }
+    el('openingStart').onchange=()=>{
+      const start=el('openingStart').value,end=el('openingEnd').value;
+      if(!agendaOpeningId&&start&&end&&start.slice(0,10)>end.slice(0,10)){
+        el('openingEnd').value=start.slice(0,10)+end.slice(10);
+      }
+    };
     el('openingForm').addEventListener('submit',e=>{
       e.preventDefault();if(pending)return;
       try{
-        return agendaAction('saveAvailability',{id:agendaOpeningId,start_at:localToUtc(el('openingStart').value),end_at:localToUtc(el('openingEnd').value),active:el('openingActive').value});
+        const start_at=localToUtc(el('openingStart').value),end_at=localToUtc(el('openingEnd').value);
+        if(end_at<=start_at){
+          agendaMessage('La fin doit être après le début. Vérifie la date et l’heure de fin.');
+          el('openingEnd').focus();
+          return;
+        }
+        return agendaAction('saveAvailability',{id:agendaOpeningId,start_at,end_at,active:el('openingActive').value});
       }catch(e){agendaMessage(e.message);}
     });
     el('agendaForm').addEventListener('submit',e=>{
@@ -1742,31 +1760,68 @@
     });
     el('agendaService').onchange=renderAgendaExtras;
     el('agendaDate').onchange=()=>{if(!pending){closeAgendaEditors();loadAgenda();}};
-    el('makeInvitation').onclick=async()=>{
+    let invitationEpoch=0, invitation=null;
+    function clearInvitation(){
+      ++invitationEpoch;
+      invitation=null;
+      el('invitationActions').hidden=true;
+      el('agendaInvitationResult').hidden=true;
+      el('agendaInvitationResult').textContent='';
+      el('invitationStatus').textContent='';
+    }
+    function invitationLabel(c){
+      const sameName=agendaClients.filter(x=>x.name.trim().toLowerCase()===c.name.trim().toLowerCase());
+      if(sameName.length===1)return c.name;
+      return c.name+' • '+c.service+' • réf. '+c.id.slice(-8);
+    }
+    function invitationIsCurrent(id,epoch){
+      return connected&&view==='agenda'&&agendaReady&&epoch===invitationEpoch&&el('invitationClient').value===id;
+    }
+    el('invitationClient').onchange=clearInvitation;
+    window.addEventListener('pagehide',clearInvitation);
+    el('copyInvitation').onclick=async()=>{
+      const item=invitation;
+      if(pending||!item||!invitationIsCurrent(item.id,item.epoch))return;
+      try{
+        await navigator.clipboard.writeText(item.url);
+        if(item!==invitation)return;
+        el('agendaInvitationResult').hidden=true;
+        el('agendaInvitationResult').textContent='';
+        el('invitationStatus').textContent='Lien de '+item.name+' copié. Colle-le uniquement dans sa carte de test.';
+      }catch{
+        if(item!==invitation)return;
+        el('agendaInvitationResult').textContent=item.url;
+        el('agendaInvitationResult').hidden=false;
+        el('invitationStatus').textContent='Copie automatique indisponible. Sélectionne le lien de '+item.name+' ci-dessous pour le copier.';
+      }
+    };
+    el('hideInvitation').onclick=clearInvitation;
+    async function manageInvitation(create){
       if(!connected||pending||!agendaReady)return;
       const client_id=el('invitationClient').value;
-      if(!client_id){agendaMessage('Choisis une cliente.');return;}
-      if(!confirm('Créer un nouveau lien privé ? Le lien précédent de cette cliente sera révoqué.'))return;
+      const client=agendaClients.find(c=>c.id===client_id);
+      if(!client)return agendaMessage('Choisis une cliente.');
+      const name=invitationLabel(client);
+      if(!confirm(create?'Créer un lien privé pour '+name+' ? Son ancien lien sera révoqué.':'Révoquer le lien de '+name+' ?'))return;
+      clearInvitation();
+      const epoch=invitationEpoch;
       setPending(true);
       try{
-        const data=await api('createBookingInvitation',{client_id});
-        const link=new URL('booking.html',location.href);link.hash='t='+data.token;
-        el('agendaInvitationResult').textContent=link.href;
-        el('agendaInvitationResult').hidden=false;
-        agendaMessage('Lien privé de test créé. Ne pas partager à de vraies clientes.');
-      }catch(e){if(connected)agendaMessage(e.message||'Création impossible.');}
-      finally{setPending(false);}
-    };
-    el('revokeInvitation').onclick=async()=>{
-      if(!connected||pending||!agendaReady)return;
-      const client_id=el('invitationClient').value;
-      if(!client_id)return agendaMessage('Choisis une cliente.');
-      if(!confirm('Révoquer son lien de réservation ?'))return;
-      setPending(true);
-      try{await api('revokeBookingInvitation',{client_id});el('agendaInvitationResult').hidden=true;el('agendaInvitationResult').textContent='';agendaMessage('Lien révoqué.');}
-      catch(e){if(connected)agendaMessage(e.message);}
-      finally{setPending(false);}
-    };
+        const data=await api(create?'createBookingInvitation':'revokeBookingInvitation',{client_id});
+        if(!invitationIsCurrent(client_id,epoch))return;
+        if(!create){el('invitationStatus').textContent='Lien de '+name+' révoqué.';return;}
+        if(typeof data.token!=='string'||!/^[a-f0-9]{64}$/.test(data.token))throw Error('Lien reçu invalide. Recrée une invitation.');
+        const link=new URL('booking.html',location.href);
+        link.hash='t='+data.token;
+        invitation={id:client_id,epoch,name,url:link.href};
+        el('invitationStatus').textContent='Lien de test créé pour '+name+'. Vérifie la fiche avant de le copier.';
+        el('invitationActions').hidden=false;
+      }catch(e){
+        if(invitationIsCurrent(client_id,epoch))el('invitationStatus').textContent=e.message||'Opération impossible.';
+      }finally{setPending(false);}
+    }
+    el('makeInvitation').onclick=()=>manageInvitation(true);
+    el('revokeInvitation').onclick=()=>manageInvitation(false);
 
     function showHome() {
       if (!connected || pending) return;
