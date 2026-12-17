@@ -7,56 +7,81 @@
 <meta name="theme-color" content="#946074">
 <title>Laura Beauty Club • Réservations</title>
 <style>
-:root{color-scheme:light;--rose:#946074;--ink:#79505e;--pale:#f2dce4;--paper:#fffaf9}
+:root{color-scheme:light;--rose:#88576a;--ink:#563b45;--muted:#735660;--pale:#f1dce4;--paper:#fffaf8;--line:#e4cbd3}
 *{box-sizing:border-box}
-body{margin:0;padding:24px 16px 40px;font:16px system-ui;color:var(--ink);background:#f9ebef}
-main{max-width:560px;margin:auto}
-header{text-align:center;margin:8px 0 30px}
-.monogram{width:72px;height:72px;border:1px solid #b77e91;border-radius:50%;display:grid;place-items:center;margin:auto;font:38px Georgia}
-h1{font:30px Georgia;letter-spacing:1px;margin:12px 0 5px}
-h2{font:23px Georgia;margin:0 0 18px}
-p{line-height:1.55}
-section{background:var(--paper);border-radius:24px;padding:22px;margin:18px 0;box-shadow:0 6px 25px #79505e12}
-label{display:block;font-weight:600;margin:12px 0 6px}
-button,input,select{font:inherit;color:inherit}
-input,select{padding:13px;border:1px solid #ddb5c3;border-radius:12px;width:100%;background:#fff}
-button{border:0;border-radius:12px;padding:13px 15px;background:var(--rose);color:white;cursor:pointer;box-shadow:0 3px 0 #704454;transition:transform .15s,background .15s}
-button:active:not(:disabled){background:#704454;transform:translateY(3px);box-shadow:none}
-button:disabled{opacity:.55;cursor:default;box-shadow:none}
-.secondary{background:var(--pale);color:var(--ink);box-shadow:0 3px 0 #ddb5c3}
-#extras label{display:flex;align-items:flex-start;gap:12px;font-weight:400;padding:10px 0;border-bottom:1px solid #ead3db}
-#extras input{width:20px;height:20px;flex-shrink:0;accent-color:var(--rose)}
-#quote{background:var(--pale);border-radius:14px;padding:14px;text-align:center;font-weight:600}
-.slots{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 20px}
-.slot{background:var(--pale);color:var(--ink);min-width:76px;box-shadow:none}
+html{scroll-behavior:smooth}
+body{margin:0;padding:max(20px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom));font:16px/1.5 system-ui,-apple-system,sans-serif;color:var(--ink);background:linear-gradient(165deg,#f3e0e6,#faefed 60%,#f2dce4);min-height:100vh}
+main{max-width:620px;margin:auto}
+header{text-align:center;margin:15px 0 24px}
+.monogram{width:82px;height:82px;border:1px solid #fff9;border-radius:26px;display:grid;place-items:center;margin:auto;background:var(--rose);color:white;font:41px Georgia;letter-spacing:-3px;box-shadow:0 10px 24px #88576a25}
+.monogram span{width:60px;height:60px;display:grid;place-items:center;border:1px solid #fff9;border-radius:50%;padding-right:3px}
+h1{font:400 clamp(29px,7vw,39px)/1.15 Georgia;margin:17px 0 3px;letter-spacing:-.7px}
+header p{font-size:13px;letter-spacing:2px;text-transform:uppercase;margin:8px 0;color:var(--muted)}
+h2{font:400 27px/1.2 Georgia;margin:0 0 13px}
+h3{font-size:15px;margin-top:22px}
+p{margin:10px 0;line-height:1.55}
+section{background:var(--paper);border:1px solid #fff;border-radius:25px;padding:clamp(17px,5vw,25px);margin:18px 0;box-shadow:0 9px 32px #79505e10;scroll-margin-top:16px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+nav a{border:1px solid var(--line);border-radius:14px;background:#fff9;padding:12px 5px;text-align:center;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+label{display:block;font-weight:650;font-size:14px;margin:19px 0 7px}
+button,input,select{font:inherit;color:inherit;min-width:0}
+input,select{padding:13px;border:1px solid var(--line);border-radius:12px;width:100%;background:#fff;min-height:48px}
+button{border:0;border-radius:13px;padding:13px 15px;background:var(--rose);color:white;cursor:pointer;min-height:46px;font-weight:600}
+button:active:not(:disabled){filter:brightness(.91)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #704454;outline-offset:3px}
+.secondary{background:var(--pale);color:var(--ink)}
+#extras label{display:flex;align-items:flex-start;gap:12px;font-weight:400;padding:10px 0;border-bottom:1px solid var(--line);margin:5px 0}
+#extras input{width:20px;height:20px;min-height:0;flex-shrink:0;accent-color:var(--rose);margin-top:3px}
+#quote{background:#f5e8ec;border-radius:14px;padding:15px;text-align:center;font-size:18px;font-weight:650;margin-top:18px}
+#quote:empty{display:none}
+.weeknav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.weeknav button{font-size:13px;padding:9px}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(73px,1fr));gap:8px;margin:10px 0 18px}
+.slot{background:#f3e2e8;color:var(--ink);padding:10px 6px}
 .slot.selected{background:var(--rose);color:#fff}
-.slot[aria-pressed=true]{outline:2px solid #79505e;outline-offset:2px}
-#slots h3{margin:18px 0 0;font-size:15px}
+.slot[aria-pressed=true]{outline:2px solid var(--rose);outline-offset:2px}
+#slots h3{margin:20px 0 0;font-size:15px;text-transform:capitalize}
 #reserve,#findSlots{width:100%;margin-top:12px}
-#status{white-space:pre-wrap;overflow-wrap:anywhere}
-.appointment{padding:12px 0;border-top:1px solid #ead3db}
-small,footer{font-size:13px;line-height:1.5}
+#confirmBox{background:#f4e4e9;padding:15px;border-radius:15px;margin-top:15px}
+#selection{margin:0;font-weight:650}
+#status{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:15px;padding:15px;background:#fff9;text-align:center;min-height:50px}
+#status:empty{display:none}
+.appointment{padding:14px;border:1px solid var(--line);border-radius:14px;margin:10px 0;background:#fff}
+.appointment p{margin:4px 0 10px;font-size:15px}
+.appointment small{display:inline-block;background:var(--pale);padding:4px 9px;border-radius:20px;font-weight:600}
+.appointment[data-status=cancelled]{background:#faf5f5;color:var(--muted)}
+.appointment[data-status=cancelled] small{background:#eee5e5}
+.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.panel-heading h2{margin:0}
+.panel-heading button{font-size:13px;padding:8px 13px}
+small,footer,.hint{font-size:13px;line-height:1.5;color:var(--muted)}
 footer{text-align:center;margin:25px 0}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <main>
-<header><div class="monogram">LB</div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
+<header><div class="monogram"><span>LB</span></div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
 <p id="status" role="status" aria-live="polite">Connexion…</p>
+<nav id="clubNav" hidden aria-label="Mon espace"><button type="button" class="secondary" id="navReserve">Réserver</button><button type="button" class="secondary" id="navMine">Mes rendez-vous</button></nav>
 <section id="reservation" hidden>
 <h2>Prendre rendez-vous ♡</h2>
-<p>Choisis ta prestation et tes suppléments pour afficher uniquement les créneaux compatibles.</p>
+<p>Choisis ta prestation, puis un créneau qui te convient.</p>
 <label for="service">Ma prestation</label><select id="service"></select>
 <div id="extras"></div>
 <p id="quote" aria-live="polite"></p>
 <label for="day">À partir du</label><input id="day" type="date">
-<button type="button" class="secondary" id="findSlots">Voir les disponibilités</button>
+<div class="weeknav"><button type="button" class="secondary" id="prevWeek">‹ 7 jours avant</button><button type="button" class="secondary" id="nextWeek">7 jours après ›</button></div>
+<button type="button" id="findSlots">Voir les disponibilités</button>
+<p class="hint">Les horaires sont affichés à l'heure de Bruxelles.</p>
+<p id="slotsStatus" role="status" aria-live="polite"></p>
 <div id="slots"></div>
 <div id="confirmBox" hidden><p id="selection" aria-live="polite"></p><button id="reserve" type="button">Confirmer mon rendez-vous</button></div>
 </section>
-<section id="minePanel" hidden><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button><div id="mine"></div></section>
-<footer>Laura Beauty • Brouillon de réservation</footer>
+<section id="minePanel" hidden><div class="panel-heading"><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button></div><div id="mine" aria-live="polite"></div><p class="hint">Pour annuler ou modifier un rendez-vous, contacte Laura.</p></section>
+<footer>Laura Beauty Club · Bêta privée</footer>
 </main>
 <script>
 'use strict';
@@ -78,9 +103,11 @@ const money=n=>new Intl.NumberFormat('fr-BE',{style:'currency',currency:'EUR'}).
 const duration=n=>Math.floor(n/60)?Math.floor(n/60)+' h'+(n%60?' '+n%60:''):n+' min';
 const dateTime=n=>new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(n));
 function msg(s){$('status').textContent=s;}
+function showResult(s){msg(s);$('status').scrollIntoView?.({block:'center',behavior:'auto'});}
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
-function busy(v){locked=v;document.querySelectorAll('button,input,select').forEach(n=>n.disabled=v);}
-function clearSlots(){selected=null;quoted=null;$('slots').replaceChildren();$('confirmBox').hidden=true;}
+function busy(v){locked=v;document.querySelectorAll('button,input,select').forEach(n=>n.disabled=v);if(!v)updateWeekButtons();}
+function updateWeekButtons(){ $('prevWeek').disabled=!$('day').value||$('day').value<=$('day').min; }
+function clearSlots(){selected=null;quoted=null;$('slots').replaceChildren();$('slotsStatus').textContent='';$('confirmBox').hidden=true;}
 async function call(action,values={}){
  const response=await fetch(API,{method:'POST',body:new URLSearchParams({action,bookingToken:token,...values}),credentials:'omit',cache:'no-store',redirect:'error'});
  const d=await response.json();
@@ -108,7 +135,7 @@ function renderExtras(){
 async function loadSlots(){
  if(locked)return;clearSlots();
  if(!$('service').value){msg('Choisis une prestation.');return;}
- busy(true);msg('Recherche des créneaux…');
+ busy(true);msg('');$('slotsStatus').textContent='Recherche des créneaux…';
  try{
   const day=$('day').value;
   const data=await call('publicBookingSlots',{service_id:$('service').value,extra_ids:JSON.stringify(choices()),from:midnight(day),to:midnight(addDays(day,7))});
@@ -126,16 +153,20 @@ async function loadSlots(){
    b.onclick=()=>{if(locked)return;selected=stamp;document.querySelectorAll('.slot').forEach(n=>{n.classList.toggle('selected',n===b);n.setAttribute('aria-pressed',String(n===b));});$('selection').textContent=dateTime(stamp)+' • '+duration(quoted.duration)+' • '+money(quoted.price);$('confirmBox').hidden=false;};
    row.append(b);
   }
-  msg(data.slots.length?'Choisis un créneau disponible.':'Aucun créneau disponible sur ces sept jours. Essaie une autre date.');
- }catch(e){msg(e.message);}
+  $('slotsStatus').textContent=data.slots.length?'Choisis un créneau disponible.':'Aucun créneau disponible sur ces sept jours. Essaie la semaine suivante.';
+ }catch(e){$('slotsStatus').textContent=e.message;}
  finally{busy(false);}
 }
 async function loadMine(){
  const d=await call('publicBookingMine');$('mine').replaceChildren();
- for(const a of d.appointments){
-  const card=el('div');card.className='appointment';card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)),el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));$('mine').append(card);
- }
- if(!d.appointments.length)$('mine').append(el('p','Aucun rendez-vous.'));
+ const now=Date.now();
+ const upcoming=d.appointments.filter(a=>a.status==='planned'&&Date.parse(a.start_at)>=now).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
+ const history=d.appointments.filter(a=>!upcoming.includes(a)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
+ function renderGroup(title,items){if(!items.length)return;$('mine').append(el('h3',title));for(const a of items){
+  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)),el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));$('mine').append(card);
+ }}
+ if(!upcoming.length)$('mine').append(el('p','Aucun rendez-vous à venir.'));
+ renderGroup('À venir',upcoming);renderGroup('Historique récent',history);
 }
 $('reserve').onclick=async()=>{
  if(locked||!selected||!quoted)return;
@@ -144,15 +175,19 @@ $('reserve').onclick=async()=>{
  busy(true);msg('Réservation en cours…');let success=false;
  try{
   await call('publicBookingCreate',{service_id:$('service').value,extra_ids:JSON.stringify(choices()),start_at,expected_duration,expected_price});
-  success=true;clearSlots();msg('Rendez-vous confirmé ♡');
- }catch(e){clearSlots();msg(e.message+' Vérifie « Mes rendez-vous » avant de réessayer.');}
- finally{busy(false);}
- if(success){try{await loadMine();}catch(e){msg('Rendez-vous confirmé. Actualise ensuite tes rendez-vous.');}}
+  success=true;clearSlots();showResult('Rendez-vous confirmé ♡');
+ }catch(e){clearSlots();showResult(e.message+' Vérifie « Mes rendez-vous » avant de réessayer.');}
+ finally{if(success){try{await loadMine();}catch(e){msg('Rendez-vous confirmé. Actualise ensuite tes rendez-vous.');}}busy(false);}
 };
 $('refreshMine').onclick=async()=>{if(locked)return;busy(true);try{await loadMine();}catch(e){msg(e.message)}finally{busy(false)}};
 $('findSlots').onclick=loadSlots;
 $('service').onchange=renderExtras;
-$('day').onchange=clearSlots;
+$('day').onchange=()=>{clearSlots();updateWeekButtons();};
+async function shiftWeek(delta){if(locked||!$('day').value)return;const next=addDays($('day').value,delta);$('day').value=next<$('day').min?$('day').min:next;clearSlots();updateWeekButtons();if($('service').value)await loadSlots();}
+$('prevWeek').onclick=()=>shiftWeek(-7);
+$('nextWeek').onclick=()=>shiftWeek(7);
+$('navReserve').onclick=()=>$('reservation').scrollIntoView();
+$('navMine').onclick=()=>$('minePanel').scrollIntoView();
 (async()=>{
  if(!/^[a-f0-9]{64}$/.test(token)){msg('Ouvre ton lien privé de réservation reçu de Laura.');return;}
  busy(true);
@@ -161,7 +196,7 @@ $('day').onchange=clearSlots;
   const placeholder=el('option','Choisis une prestation');placeholder.value='';$('service').append(placeholder);
   for(const s of services){const o=el('option',s.name);o.value=s.id;$('service').append(o);}
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
-  $('reservation').hidden=false;$('minePanel').hidden=false;
+  $('reservation').hidden=false;$('minePanel').hidden=false;$('clubNav').hidden=false;
   await loadMine();msg('');
  }catch(e){msg(e.message);}
  finally{busy(false);}
