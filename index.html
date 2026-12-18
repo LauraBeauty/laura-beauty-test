@@ -729,6 +729,16 @@
             <button type="submit" class="primary">Enregistrer les réglages</button>
           </form>
         </section>
+        <section class="client-block" id="reminderQueueSection" hidden>
+          <h3>Suivi des clientes</h3>
+          <button type="button" class="secondary" onclick="loadAgenda(true)">Actualiser le suivi</button>
+          <p id="reminderQueueStatus" role="status" aria-live="polite"></p>
+          <h4>Rappels des rendez-vous à venir</h4>
+          <div id="reminderQueue"></div>
+          <h4>Relances après une prestation</h4>
+          <div id="followupQueue"></div>
+          <p class="demo-note">La liste suit les délais et préférences ci-dessous. Elle n’envoie aucun e-mail.</p>
+        </section>
         <section class="client-block" id="agendaMailSection">
           <h3>Rappels et relances par e-mail</h3>
           <p class="demo-note">Brouillon optionnel : les envois restent désactivés tant que le relais n’est pas validé. Utilise exclusivement des adresses de test. Renseigne les choix de chaque cliente séparément.</p>
@@ -777,8 +787,9 @@
         <h2>Fidélité ♡</h2>
         <div class="client-block">
           <h3>Carte Beauty Club</h3>
-          <p>Ton système de fidélité actuel reste indépendant. Le raccordement des vraies cartes à Pro n’est pas encore activé.</p>
-          <p>Pour éviter toute confusion entre clientes, aucun tampon ni solde fictif n’est présenté comme réel.</p>
+          <p>Accède à la gestion des cartes de fidélité de la bêta privée : création de cartes fictives, tampons et récompenses.</p>
+          <a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbwRB978TtlfslJ7Y1hIDb4Nw3vWhLu8dIShsgbJt9h_QJCJ2W6-Z0p13A0_Y01ZRN8B8A/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité privée</a>
+          <p class="demo-note">Nouvel onglet • connexion Google administrateur. Les vraies cartes restent indépendantes ; aucun solde n’est synchronisé avec Pro.</p>
         </div>
       </section>
       <nav class="bottom-nav" aria-label="Navigation">
@@ -1444,7 +1455,7 @@
 
     // Agenda administratif et ouvertures à la réservation.
     let agendaData=null, agendaServices=[], agendaExtras=[], agendaClients=[], agendaReady=false;
-    let agendaOpeningId='', agendaMoveId='';
+    let agendaOpeningId='', agendaMoveId='', agendaMode='agenda';
     let agendaSettings=null,customerMailSettings=null,customerContactId='';
     const brusselsFormatter=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     function brusselsLocal(value){
@@ -1472,6 +1483,7 @@
     function agendaClear(){
       agendaData=null;agendaServices=[];agendaExtras=[];agendaClients=[];agendaReady=false;agendaSettings=null;customerMailSettings=null;customerContactId='';el('bookingSettingsForm').reset();el('customerMailSettingsForm').reset();el('customerContactForm').reset();el('customerContactForm').hidden=true;el('contactClient').replaceChildren();
       agendaOpeningId='';agendaMoveId='';
+      el('reminderQueue').replaceChildren();el('followupQueue').replaceChildren();el('reminderQueueStatus').textContent='';
       el('agendaPanel').hidden=true;el('agendaForm').hidden=true;el('openingForm').hidden=true;
       el('agendaForm').reset();el('openingForm').reset();
       el('agendaList').replaceChildren();el('availabilityList').replaceChildren();el('agendaNotices').replaceChildren();
@@ -1484,6 +1496,8 @@
       return {from:localToUtc(day+'T00:00'),to:localToUtc(addDays(day,7)+'T00:00')};
     }
     function setAgendaMode(mode){
+      agendaMode=mode;
+      el('reminderQueueSection').hidden=mode!=='reminders';
       const full=mode==='agenda', reminders=mode==='reminders', settings=mode==='settings';
       el('agendaTitle').textContent=(reminders?'Rappels et notifications':settings?'Paramètres de réservation':'Mon agenda')+' ♡';
       el('agendaNavigation').hidden=!full;
@@ -1517,6 +1531,7 @@
         const [agenda,config,mailConfig]=await Promise.all([api('listAgenda',range),api('getBookingSettings'),api('getBookingCustomerMailSettings')]);
         agendaData=agenda;agendaSettings=config.settings;customerMailSettings=mailConfig.settings;
         agendaReady=true;renderAgenda();renderAgendaSettings();renderCustomerMailSettings();agendaMessage('');void preparePush();
+        if(agendaMode==='reminders')await loadReminderQueue();
       }catch(e){if(connected){agendaData=null;renderAgenda();agendaMessage(e.message||'Agenda indisponible.');}}
       finally{setPending(false);}
     }
@@ -1595,6 +1610,27 @@
       }catch(e){if(connected)agendaMessage(e.message||'Réglages indisponibles.');}
       finally{setPending(false);}
     });
+    async function loadReminderQueue(){
+      const status=el('reminderQueueStatus');
+      el('reminderQueue').replaceChildren();el('followupQueue').replaceChildren();
+      status.textContent='Chargement du suivi…';
+      try{
+        const data=await api('listReminderQueue');
+        if(!connected||view!=='agenda'||agendaMode!=='reminders')return;
+        const labels={sent:'Envoi enregistré',waiting:'Prête pour un envoi (non effectué)',no_consent:'Consentement non renseigné ou refusé',no_email:'Adresse e-mail manquante ou invalide'};
+        for(const [id,items,more,kind] of [['reminderQueue',data.reminders,data.more_reminders,'reminder'],['followupQueue',data.followups,data.more_followups,'followup']]){
+          const list=el(id);
+          if(!items.length)list.append(catalogNode('p','Aucune cliente à suivre pour le moment.'));
+          for(const row of items){
+            const card=catalogNode('article',undefined,'catalog-extra');
+            card.append(catalogNode('strong',row.client_name),catalogNode('p',kind==='reminder'?agendaDisplay(row.start_at)+' • '+row.service:'Dernière prestation : '+row.last_date),catalogNode('p',labels[row.state]||'À vérifier','demo-note'));
+            list.append(card);
+          }
+          if(more)list.append(catalogNode('p','100 résultats affichés. D’autres clientes sont à suivre.'));
+        }
+        status.textContent=data.mail_enabled?'Envoi automatique configuré côté serveur ; livraison non vérifiée.':'Envoi automatique désactivé • suivi manuel disponible.';
+      }catch(e){if(connected&&agendaMode==='reminders')status.textContent='Suivi indisponible : '+(e.message||'réessaie.');}
+    }
     function renderCustomerMailSettings(){
       if(!customerMailSettings)return;
       el('customerReminderMinutes').value=String(customerMailSettings.reminder_minutes);
@@ -1605,7 +1641,7 @@
       setPending(true);
       try{
         const data=await api('saveBookingCustomerMailSettings',{reminder_minutes:el('customerReminderMinutes').value,followup_days:el('customerFollowupDays').value});
-        customerMailSettings=data.settings;renderCustomerMailSettings();agendaMessage('Délais enregistrés ♡');
+        customerMailSettings=data.settings;renderCustomerMailSettings();agendaMessage('Délais enregistrés ♡');if(agendaMode==='reminders')await loadReminderQueue();
       }catch(e){if(connected)agendaMessage(e.message||'Réglages indisponibles.');}
       finally{setPending(false);}
     });
@@ -1631,7 +1667,7 @@
       e.preventDefault();if(!connected||pending||!agendaReady||view!=='agenda'||!customerContactId)return;
       const values={client_id:customerContactId,email:el('customerEmail').value.trim(),appointment_opt_in:el('customerAppointmentOptIn').checked?'1':'0',followup_opt_in:el('customerFollowupOptIn').checked?'1':'0'};
       setPending(true);
-      try{await api('saveBookingContact',values);agendaMessage('Préférences enregistrées ♡');}
+      try{await api('saveBookingContact',values);agendaMessage('Préférences enregistrées ♡');if(agendaMode==='reminders')await loadReminderQueue();}
       catch(e){if(connected)agendaMessage(e.message||'Enregistrement impossible.');}
       finally{setPending(false);}
     });
@@ -2035,7 +2071,7 @@
       d.hidden = false;
       d.innerHTML = `<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div>
         <h2 id="detailName"></h2><p id="detailService"></p>
-        <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><div id="detailStamps" class="stamps"></div><p class="demo-note">Aperçu : pas encore relié au Beauty Club. Aucun solde réel affiché.</p></div>
+        <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><p class="demo-note">La carte n’est pas encore associée à cette fiche. Vérifie l’identité avant toute modification.</p><a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbwRB978TtlfslJ7Y1hIDb4Nw3vWhLu8dIShsgbJt9h_QJCJ2W6-Z0p13A0_Y01ZRN8B8A/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité privée</a></div>
         <div class="client-block" id="detailHistoryBlock">
           <h3>Historique des prestations</h3>
           <div class="client-toolbar"><button type="button" class="primary" id="newHistory">+ Nouvelle prestation</button><button type="button" class="secondary" id="refreshHistory">Actualiser</button></div>
@@ -2079,12 +2115,6 @@
       el('detailEditBlock').hidden=clientToolMode!=='clients';
       el('photoSection').hidden=clientToolMode==='technical';
       if(clientToolMode==='photos')el('detailHistoryBlock').hidden=false;
-      for(let i=0;i<10;i++){
-        const stamp=document.createElement('span');
-        stamp.className='stamp';
-        stamp.textContent=i===9?'10 €':String(i+1);
-        el('detailStamps').append(stamp);
-      }
       let prestations = [];
       let editingPrestation = null;
       let historyReady = false;
