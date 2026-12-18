@@ -4,7 +4,7 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>{
   let p={};try{p=e.data?.json()||{};}catch{}
   e.waitUntil(self.registration.showNotification('Laura Beauty Pro',{
-    body:p.body==='Tes notifications fonctionnent ♡'?p.body:'Nouvelle réservation ♡ Ouvre ton agenda pour les détails.',
+    body:['Tes notifications fonctionnent ♡','Rendez-vous annulé ♡ Ouvre ton agenda pour les détails.'].includes(p.body)?p.body:'Nouvelle réservation ♡ Ouvre ton agenda pour les détails.',
     icon:new URL('pro-icon.png',self.registration.scope).href,
     tag:typeof p.tag==='string'?p.tag.slice(0,100):'lb-notice',
     data:{url:new URL('./',self.registration.scope).href}
