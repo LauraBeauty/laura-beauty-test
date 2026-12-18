@@ -684,7 +684,7 @@
           <div id="agendaNewFields">
             <label for="agendaClient">Cliente test</label><select id="agendaClient"></select>
             <label for="agendaService">Prestation</label><select id="agendaService"></select>
-            <div id="agendaExtraChoices"></div><p id="agendaQuote"></p>
+            <div id="agendaExtraChoices"></div><label class="agenda-check"><input type="checkbox" id="agendaLateFee"> Supplément annulation tardive (+5 €)</label><p class="demo-note">À cocher uniquement pour le rendez-vous de remplacement après une annulation à moins de 24 h.</p><p id="agendaQuote"></p>
             <label for="agendaNotes">Notes</label><textarea id="agendaNotes" maxlength="2000"></textarea>
           </div>
           <label for="agendaStart">Date et heure</label><input id="agendaStart" type="datetime-local" required>
@@ -700,7 +700,7 @@
           </div>
           <p class="demo-note">Aucune information de cliente sur l’écran verrouillé.</p>
         </section>
-        <h3 id="agendaNoticeTitle" hidden>Nouvelles réservations</h3>
+        <h3 id="agendaNoticeTitle" hidden>Notifications de réservation</h3>
         <div id="agendaNotices"></div>
         <h3>Mes rendez-vous</h3><div id="agendaList"></div>
         <div class="client-toolbar"><h3>Mes disponibilités</h3><button type="button" class="primary" onclick="editAgendaOpening()">+ Ouvrir</button></div>
@@ -1636,7 +1636,7 @@
       if(!agendaData)return;
       for(const a of agendaData.notices||[]){
         const card=catalogNode('article',undefined,'client-block');
-        card.append(catalogNode('strong','Nouvelle réservation • '+(a.client_name||'Cliente')),catalogNode('p',agendaDisplay(a.start_at)+' — '+a.service+' • '+catalogDuration(a.duration_minutes)+' • '+catalogMoney(a.price_cents)));
+        card.append(catalogNode('strong',(a.status==='cancelled'?'Rendez-vous annulé • ':'Nouvelle réservation • ')+(a.client_name||'Cliente')),catalogNode('p',agendaDisplay(a.start_at)+' — '+a.service+' • '+catalogDuration(a.duration_minutes)+' • '+catalogMoney(a.price_cents)));
         if(a.status==='cancelled')card.append(catalogNode('p','Annulé'));
         card.append(agendaButton('Noté dans mon agenda',()=>agendaAction('ackBookingNotice',{id:a.appointment_id})));
         notices.append(card);
@@ -1697,7 +1697,7 @@
       if(!a){
         agendaOptionList(el('agendaClient'),agendaClients,c=>c.name,'Choisir une cliente test');
         agendaOptionList(el('agendaService'),agendaServices.filter(s=>Number(s.active)===1),s=>s.name,'Choisir une prestation');
-        el('agendaNotes').value='';
+        el('agendaNotes').value='';el('agendaLateFee').checked=false;
         renderAgendaExtras();
       }else el('agendaExtraChoices').replaceChildren();
       el('agendaForm').scrollIntoView({block:'start',behavior:'smooth'});
@@ -1705,22 +1705,30 @@
     function renderAgendaExtras(){
       const serviceId=el('agendaService').value;
       const root=el('agendaExtraChoices');root.replaceChildren();
+      const groups=new Map();
       for(const x of agendaExtras.filter(x=>x.service_id===serviceId&&Number(x.active)===1)){
+        if(x.group_name){if(!groups.has(x.group_name))groups.set(x.group_name,[]);groups.get(x.group_name).push(x);continue;}
         const label=document.createElement('label');label.className='agenda-check';
-        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=x.id;checkbox.bookingGroup=x.group_name||'';checkbox.onchange=()=>{if(checkbox.checked&&checkbox.bookingGroup)for(const other of root.querySelectorAll('input:checked'))if(other!==checkbox&&other.bookingGroup===checkbox.bookingGroup)other.checked=false;agendaQuote();};
-        label.append(checkbox,document.createTextNode(x.name+' (+'+catalogDuration(x.duration_minutes)+', +'+catalogMoney(x.price_cents)+')'+(x.group_name?' • '+x.group_name:'')));
+        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.value=x.id;checkbox.onchange=agendaQuote;
+        label.append(checkbox,document.createTextNode(x.name+' (+'+catalogDuration(x.duration_minutes)+', +'+catalogMoney(x.price_cents)+')'));
         root.append(label);
+      }
+      for(const [group,items] of groups){
+        const label=catalogNode('label',group.charAt(0).toUpperCase()+group.slice(1));
+        const select=document.createElement('select');select.setAttribute('aria-label',group);
+        agendaOptionList(select,items.sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true})),x=>x.name+' (+'+catalogDuration(x.duration_minutes)+', +'+catalogMoney(x.price_cents)+')','Aucun supplément');
+        select.onchange=agendaQuote;root.append(label,select);
       }
       agendaQuote();
     }
-    function agendaChosenExtras(){return [...el('agendaExtraChoices').querySelectorAll('input:checked')].map(e=>e.value);}
+    function agendaChosenExtras(){const root=el('agendaExtraChoices');return [...root.querySelectorAll('input:checked'),...root.querySelectorAll('select')].map(e=>e.value).filter(Boolean);}
     function agendaQuote(){
       const service=agendaServices.find(s=>s.id===el('agendaService').value);
       if(!service){el('agendaQuote').textContent='';return;}
       const ids=agendaChosenExtras();
       const extras=agendaExtras.filter(x=>ids.includes(x.id));
       const d=Number(service.duration_minutes)+extras.reduce((n,x)=>n+Number(x.duration_minutes),0);
-      const p=Number(service.price_cents)+extras.reduce((n,x)=>n+Number(x.price_cents),0);
+      const p=Number(service.price_cents)+extras.reduce((n,x)=>n+Number(x.price_cents),0)+(el('agendaLateFee').checked?500:0);
       el('agendaQuote').textContent=catalogDuration(d)+' • '+catalogMoney(p);
     }
     async function agendaAction(action,values){
@@ -1755,10 +1763,10 @@
       try{
         const start_at=localToUtc(el('agendaStart').value);
         return agendaMoveId?agendaAction('rescheduleAppointment',{id:agendaMoveId,start_at}):
-          agendaAction('createAppointment',{client_id:el('agendaClient').value,service_id:el('agendaService').value,extra_ids:JSON.stringify(agendaChosenExtras()),start_at,notes:el('agendaNotes').value});
+          agendaAction('createAppointment',{client_id:el('agendaClient').value,service_id:el('agendaService').value,extra_ids:JSON.stringify(agendaChosenExtras()),start_at,notes:el('agendaNotes').value,late_surcharge:el('agendaLateFee').checked?'1':'0'});
       }catch(e){agendaMessage(e.message);}
     });
-    el('agendaService').onchange=renderAgendaExtras;
+    el('agendaService').onchange=renderAgendaExtras;el('agendaLateFee').onchange=agendaQuote;
     el('agendaDate').onchange=()=>{if(!pending){closeAgendaEditors();loadAgenda();}};
     let invitationEpoch=0, invitation=null;
     function clearInvitation(){
