@@ -32,6 +32,8 @@ button:disabled{opacity:.55;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #704454;outline-offset:3px}
 .secondary{background:var(--pale);color:var(--ink)}
 #extras label{display:flex;align-items:flex-start;gap:12px;font-weight:400;padding:10px 0;border-bottom:1px solid var(--line);margin:5px 0}
+#extras .extra-group{display:block;font-weight:650;border:0;padding:5px 0;margin-top:12px}
+#extras select{margin-bottom:8px}
 #extras input{width:20px;height:20px;min-height:0;flex-shrink:0;accent-color:var(--rose);margin-top:3px}
 #quote{background:#f5e8ec;border-radius:14px;padding:15px;text-align:center;font-size:18px;font-weight:650;margin-top:18px}
 #quote:empty{display:none}
@@ -80,7 +82,7 @@ footer{text-align:center;margin:25px 0}
 <div id="slots"></div>
 <div id="confirmBox" hidden><p id="selection" aria-live="polite"></p><button id="reserve" type="button">Confirmer mon rendez-vous</button></div>
 </section>
-<section id="minePanel" hidden><div class="panel-heading"><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button></div><div id="mine" aria-live="polite"></div><p class="hint">Pour annuler ou modifier un rendez-vous, contacte Laura.</p></section>
+<section id="minePanel" hidden><div class="panel-heading"><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button></div><div id="mine" aria-live="polite"></div><p id="cancelPolicy" class="hint">Pour annuler ou modifier un rendez-vous, contacte Laura.</p></section>
 <footer>Laura Beauty Club · Bêta privée</footer>
 </main>
 <script>
@@ -88,7 +90,7 @@ footer{text-align:center;margin:25px 0}
 const API='https://laura-beauty-pro-api.bylaura-beautyclub.workers.dev';
 const $=id=>document.getElementById(id);
 let token=new URLSearchParams(location.hash.slice(1)).get('t')||'';
-let services=[],extras=[],selected=null,quoted=null,locked=false,accessLost=false;
+let services=[],extras=[],selected=null,quoted=null,locked=false,accessLost=false,cancellationEnabled=false;
 const fmt=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function local(n){const p=Object.fromEntries(fmt.formatToParts(new Date(n)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;}
 function midnight(day){
@@ -123,7 +125,7 @@ async function call(action,values={}){
  if(!response.ok||d.status!=='ok')throw Error(d.message||'La réservation est temporairement indisponible.');
  return d;
 }
-function choices(){return [...$('extras').querySelectorAll('input:checked')].map(e=>e.value);}
+function choices(){const root=$('extras');return [...root.querySelectorAll('input:checked'),...root.querySelectorAll('select')].map(e=>e.value).filter(Boolean);}
 function calculate(){
  const s=services.find(s=>s.id===$('service').value);if(!s){$('quote').textContent='';return null;}
  const ids=choices(), xs=extras.filter(x=>ids.includes(x.id));
@@ -133,11 +135,22 @@ function calculate(){
 }
 function renderExtras(){
  clearSlots();$('extras').replaceChildren();
+ const groups=new Map();
  for(const x of extras.filter(x=>x.service_id===$('service').value)){
+  if(x.group_name){if(!groups.has(x.group_name))groups.set(x.group_name,[]);groups.get(x.group_name).push(x);continue;}
   const label=el('label'),box=el('input');box.type='checkbox';box.value=x.id;
-  box.bookingGroup=x.group_name||'';box.onchange=()=>{if(box.checked&&box.bookingGroup)for(const other of $('extras').querySelectorAll('input:checked'))if(other!==box&&other.bookingGroup===box.bookingGroup)other.checked=false;clearSlots();calculate();};
-  label.append(box,document.createTextNode(x.name+' (+'+duration(x.duration_minutes)+', +'+money(x.price_cents)+')'+(x.group_name?' • '+x.group_name:'')));
+  box.onchange=()=>{clearSlots();calculate();};
+  label.append(box,document.createTextNode(x.name+' (+'+duration(x.duration_minutes)+', +'+money(x.price_cents)+')'));
   $('extras').append(label);
+ }
+ for(const [group,items] of groups){
+  const label=el('label',group.charAt(0).toUpperCase()+group.slice(1));label.className='extra-group';
+  const select=el('select');select.setAttribute('aria-label',group);
+  const none=el('option','Aucun supplément');none.value='';select.append(none);
+  for(const x of items.sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}))){
+   const option=el('option',x.name+' (+'+duration(x.duration_minutes)+', +'+money(x.price_cents)+')');option.value=x.id;select.append(option);
+  }
+  select.onchange=()=>{clearSlots();calculate();};$('extras').append(label,select);
  }
  calculate();
 }
@@ -172,10 +185,25 @@ async function loadMine(){
  const upcoming=d.appointments.filter(a=>a.status==='planned'&&Date.parse(a.start_at)>=now).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
  const history=d.appointments.filter(a=>!upcoming.includes(a)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
  function renderGroup(title,items){if(!items.length)return;$('mine').append(el('h3',title));for(const a of items){
-  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));$('mine').append(card);
+  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));if(cancellationEnabled&&a.status==='planned'&&Date.parse(a.start_at)>now){
+    if(Date.parse(a.start_at)>=now+86400000){
+      const cancel=el('button','Annuler le rendez-vous');cancel.type='button';cancel.className='secondary';cancel.onclick=()=>cancelAppointment(a.id);card.append(el('p','Annulation gratuite jusqu’à 24 h avant.'),cancel);
+    }else card.append(el('p','Moins de 24 h : contacte Laura pour annuler et reporter ton rendez-vous (+5 €).'));
+  }
+  $('mine').append(card);
  }}
  if(!upcoming.length)$('mine').append(el('p','Aucun rendez-vous à venir.'));
  renderGroup('À venir',upcoming);renderGroup('Historique récent',history);
+}
+async function cancelAppointment(id){
+ if(locked||!id||!confirm('Annuler définitivement ce rendez-vous ? Le créneau sera libéré.'))return;
+ busy(true);
+ try{
+  await call('publicBookingCancel',{id,confirm:'yes'});
+  clearSlots();showResult('Rendez-vous annulé ♡');
+  try{await loadMine();}catch(e){if(!accessLost)msg('Rendez-vous annulé. Actualise ensuite tes rendez-vous.');}
+ }catch(e){if(!accessLost)showResult(e.message);}
+ finally{busy(false);}
 }
 $('reserve').onclick=async()=>{
  if(locked||!selected||!quoted)return;
@@ -201,9 +229,10 @@ $('navMine').onclick=()=>$('minePanel').scrollIntoView();
  if(!/^[a-f0-9]{64}$/.test(token)){msg('Ouvre ton lien privé de réservation reçu de Laura.');return;}
  busy(true);
  try{
-  const d=await call('publicBookingCatalog');services=d.services;extras=d.extras;
+  const d=await call('publicBookingCatalog');services=d.services;extras=d.extras;cancellationEnabled=d.cancellation_enabled===true;
+  if(cancellationEnabled)$('cancelPolicy').textContent='Annulation gratuite en ligne au moins 24 h avant. En dessous de 24 h, contacte Laura : rendez-vous de remplacement la semaine suivante selon les disponibilités, avec un supplément de 5 €. Pour modifier, contacte Laura.';
   const placeholder=el('option','Choisis une prestation');placeholder.value='';$('service').append(placeholder);
-  for(const s of services){const o=el('option',s.name);o.value=s.id;$('service').append(o);}
+  for(const category of [...new Set(services.map(s=>s.category||'Prestations'))]){const group=el('optgroup');group.label=category;for(const s of services.filter(s=>(s.category||'Prestations')===category)){const o=el('option',s.name+' • '+money(s.price_cents)+' • '+duration(s.duration_minutes));o.value=s.id;group.append(o);}$('service').append(group);}
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
   $('reservation').hidden=false;$('minePanel').hidden=false;$('clubNav').hidden=false;
   await loadMine();msg('');
