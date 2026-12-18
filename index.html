@@ -612,12 +612,12 @@
       </div>
       <section id="clientsPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
-        <h2>Mes clientes ♡</h2>
+        <h2 id="clientsTitle">Mes clientes ♡</h2><p id="clientToolHint" class="demo-note" hidden></p>
         <p class="demo-note">Mode test : fiches, notes et prestations fictives sont enregistrées dans la base de test. Les photos de test sont stockées dans Drive. N’utilise aucune donnée ou photo réelle.</p>
         <div id="clientListView">
           <div class="client-toolbar"><strong id="clientCount"></strong><button id="newClientButton" class="primary" onclick="newClient()">+ Nouvelle cliente</button></div>
           <input id="clientSearch" type="search" placeholder="Rechercher une cliente…" aria-label="Rechercher une cliente" oninput="renderClients()">
-          <p id="clientListStatus" role="status" aria-live="polite"></p><button id="retryClients" class="secondary" onclick="showClients()" hidden>Réessayer</button><div id="clientList"></div>
+          <p id="clientListStatus" role="status" aria-live="polite"></p><button id="retryClients" class="secondary" onclick="showClients(clientToolMode)" hidden>Réessayer</button><div id="clientList"></div>
         </div>
         <form id="clientForm" class="client-block" hidden>
           <h3>Nouvelle cliente</h3><p id="formStatus" role="status" aria-live="polite"></p>
@@ -667,10 +667,10 @@
       </section>
       <section id="agendaPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
-        <h2>Mon agenda ♡</h2>
+        <h2 id="agendaTitle">Mon agenda ♡</h2>
         <p class="demo-note">Bêta privée • heures de Bruxelles. FamilyWall reste indépendant. N’inscris que des clientes fictives dans cette version.</p>
         <p id="agendaStatus" role="status" aria-live="polite"></p>
-        <div class="client-toolbar agenda-week">
+        <div id="agendaNavigation"><div class="client-toolbar agenda-week">
           <button type="button" class="secondary" onclick="agendaWeek(-1)">‹</button>
           <input type="date" id="agendaDate" aria-label="Début de semaine">
           <button type="button" class="secondary" onclick="agendaWeek(1)">›</button>
@@ -689,8 +689,8 @@
           </div>
           <label for="agendaStart">Date et heure</label><input id="agendaStart" type="datetime-local" required>
           <div class="client-toolbar"><button type="button" class="secondary" onclick="closeAgendaEditors()">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
-        </form>
-        <section class="client-block">
+        </form></div>
+        <section class="client-block" id="agendaPushSection">
           <h3>Notifications de l’application</h3>
           <p id="pushMessage" role="status">Vérification…</p>
           <div class="client-toolbar">
@@ -700,9 +700,9 @@
           </div>
           <p class="demo-note">Aucune information de cliente sur l’écran verrouillé.</p>
         </section>
-        <h3 id="agendaNoticeTitle" hidden>Notifications de réservation</h3>
-        <div id="agendaNotices"></div>
-        <h3>Mes rendez-vous</h3><div id="agendaList"></div>
+        <div id="agendaNoticeSection"><h3 id="agendaNoticeTitle" hidden>Notifications de réservation</h3>
+        <div id="agendaNotices"></div></div>
+        <div id="agendaAppointmentsSection"><h3>Mes rendez-vous</h3><div id="agendaList"></div>
         <div class="client-toolbar"><h3>Mes disponibilités</h3><button type="button" class="primary" onclick="editAgendaOpening()">+ Ouvrir</button></div>
         <form id="openingForm" class="client-block" hidden>
           <h3>Plage de réservation</h3>
@@ -711,8 +711,8 @@
           <label for="openingActive">Statut</label><select id="openingActive"><option value="1">Ouverte</option><option value="0">Fermée</option></select>
           <div class="client-toolbar"><button type="button" class="secondary" onclick="closeAgendaEditors()">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
         </form>
-        <div id="availabilityList"></div>
-        <section class="client-block">
+        <div id="availabilityList"></div></div>
+        <section class="client-block" id="agendaSettingsSection">
           <h3>Réglages de réservation</h3>
           <form id="bookingSettingsForm">
             <label for="settingStep">Intervalle entre horaires proposés (minutes)</label>
@@ -729,7 +729,7 @@
             <button type="submit" class="primary">Enregistrer les réglages</button>
           </form>
         </section>
-        <section class="client-block">
+        <section class="client-block" id="agendaMailSection">
           <h3>Rappels et relances par e-mail</h3>
           <p class="demo-note">Brouillon optionnel : les envois restent désactivés tant que le relais n’est pas validé. Utilise exclusivement des adresses de test. Renseigne les choix de chaque cliente séparément.</p>
           <form id="customerMailSettingsForm">
@@ -749,7 +749,7 @@
             <button type="submit" class="primary">Enregistrer les préférences</button>
           </form>
         </section>
-        <section class="client-block">
+        <section class="client-block" id="agendaInvitationSection">
           <h3>Invitation de réservation privée</h3>
           <p>Pour les tests uniquement. La réservation publique reste fermée par défaut.</p>
           <label for="invitationClient">Cliente fictive</label><select id="invitationClient"></select>
@@ -761,6 +761,25 @@
           </div>
           <p id="agendaInvitationResult" hidden></p>
         </section>
+      </section>
+      <section id="statsPanel" class="client-panel" hidden>
+        <button class="secondary" onclick="showHome()">‹ Accueil</button>
+        <h2>Statistiques ♡</h2>
+        <p class="demo-note">Base de test • rendez-vous débutant dans le mois sélectionné, heures de Bruxelles.</p>
+        <label for="statsMonth">Mois</label><input id="statsMonth" type="month">
+        <button type="button" class="secondary" style="margin-top:10px" onclick="loadStats()">Actualiser</button>
+        <p id="statsStatus" role="status" aria-live="polite"></p>
+        <div id="statsResults"></div>
+        <p class="demo-note">Les montants des rendez-vous terminés sont des estimations d’après les tarifs enregistrés, pas des paiements encaissés. Les prestations saisies manuellement dans l’historique ne sont pas incluses.</p>
+      </section>
+      <section id="loyaltyPanel" class="client-panel" hidden>
+        <button class="secondary" onclick="showHome()">‹ Accueil</button>
+        <h2>Fidélité ♡</h2>
+        <div class="client-block">
+          <h3>Carte Beauty Club</h3>
+          <p>Ton système de fidélité actuel reste indépendant. Le raccordement des vraies cartes à Pro n’est pas encore activé.</p>
+          <p>Pour éviter toute confusion entre clientes, aucun tampon ni solde fictif n’est présenté comme réel.</p>
+        </div>
       </section>
       <nav class="bottom-nav" aria-label="Navigation">
 
@@ -791,24 +810,6 @@
       </nav>
 
     </section>
-
-    <!-- FENÊTRE DES RUBRIQUES -->
-
-    <dialog id="moduleDialog">
-
-      <h2 id="moduleTitle"></h2>
-
-      <p>
-        Cette rubrique est en cours de création.
-        Elle sera bientôt disponible ♡
-      </p>
-
-      <button class="close-button"
-        onclick="document.getElementById('moduleDialog').close()">
-        Fermer
-      </button>
-
-    </dialog>
 
   </main>
 
@@ -979,17 +980,21 @@
         return;
       }
 
-      if (name === 'Mes clientes') { showClients(); return; }
-      if (name === 'Prestations & tarifs') { showCatalog(); return; }
-      if (name === 'Rendez-vous') { showAgenda(); return; }
-      document.getElementById('moduleTitle').textContent =
-        name;
-
-      document.getElementById('moduleDialog').showModal();
+      if (pending) return;
+      if (name === 'Mes clientes') return showClients();
+      if (name === 'Prestations & tarifs') return showCatalog();
+      if (name === 'Rendez-vous') return showAgenda();
+      if (name === 'Rappels') return showAgenda('reminders');
+      if (name === 'Paramètres') return showAgenda('settings');
+      if (name === 'Photos des poses') return showClients('photos');
+      if (name === 'Fiches techniques') return showClients('technical');
+      if (name === 'Statistiques') return showStats();
+      if (name === 'Fidélité') return showLoyalty();
 
     }
 
 
+    let clientToolMode = 'clients';
     let clients = [];
     let listReady = false;
     let pending = false;
@@ -1245,6 +1250,7 @@
       el('clientDetail').replaceChildren();
       clearCatalog();
       agendaClear();
+      clearExtraPanels();
       el('clientForm').reset();
       el('clientSearch').value = '';
       selected = null;
@@ -1281,7 +1287,7 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button, #agendaNotificationBanner button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button, #agendaNotificationBanner button, #statsPanel button, #statsPanel input, #loyaltyPanel button, #homeContent button').forEach(b => {
         b.disabled = value;
       });
       if (!value) { el('newClientButton').disabled = !listReady; el('newBookingService').disabled = !catalogReady; }
@@ -1311,7 +1317,7 @@
     async function showCatalog(){
       if(!connected||pending)return;
       releasePhotoUrls();
-      view='catalog'; selected=null; agendaClear();
+      view='catalog'; selected=null; agendaClear(); clearExtraPanels();
       el('homeContent').hidden=true;
       el('clientsPanel').hidden=true;
       clearCatalog();
@@ -1477,9 +1483,21 @@
       const day=el('agendaDate').value;
       return {from:localToUtc(day+'T00:00'),to:localToUtc(addDays(day,7)+'T00:00')};
     }
-    async function showAgenda(){
+    function setAgendaMode(mode){
+      const full=mode==='agenda', reminders=mode==='reminders', settings=mode==='settings';
+      el('agendaTitle').textContent=(reminders?'Rappels et notifications':settings?'Paramètres de réservation':'Mon agenda')+' ♡';
+      el('agendaNavigation').hidden=!full;
+      el('agendaPushSection').hidden=!(full||reminders);
+      el('agendaNoticeSection').hidden=!(full||reminders);
+      el('agendaAppointmentsSection').hidden=!full;
+      el('agendaSettingsSection').hidden=!(full||settings);
+      el('agendaMailSection').hidden=!(full||reminders);
+      el('agendaInvitationSection').hidden=!(full||settings);
+    }
+    async function showAgenda(mode='agenda'){
       if(!connected||pending)return;
-      releasePhotoUrls();clearCatalog();agendaClear();
+      releasePhotoUrls();clearCatalog();agendaClear();clearExtraPanels();
+      setAgendaMode(mode);
       view='agenda';selected=null;
       el('homeContent').hidden=true;el('clientsPanel').hidden=true;el('agendaPanel').hidden=false;
       el('agendaDate').value=brusselsDate(Date.now());
@@ -1831,6 +1849,62 @@
     el('makeInvitation').onclick=()=>manageInvitation(true);
     el('revokeInvitation').onclick=()=>manageInvitation(false);
 
+    function clearExtraPanels(){
+      el('statsPanel').hidden=true;
+      el('statsResults').replaceChildren();
+      el('statsStatus').textContent='';
+      el('statsMonth').value='';
+      el('loyaltyPanel').hidden=true;
+    }
+    function openExtraPanel(id){
+      releasePhotoUrls();clearCatalog();agendaClear();clearExtraPanels();
+      selected=null;view=id==='statsPanel'?'stats':'loyalty';
+      el('homeContent').hidden=true;el('clientsPanel').hidden=true;
+      el(id).hidden=false;window.scrollTo(0,0);
+    }
+    function showLoyalty(){
+      if(!connected||pending)return;
+      openExtraPanel('loyaltyPanel');
+    }
+    async function showStats(){
+      if(!connected||pending)return;
+      openExtraPanel('statsPanel');
+      el('statsMonth').value=brusselsDate(Date.now()).slice(0,7);
+      await loadStats();
+    }
+    async function loadStats(){
+      if(!connected||pending||view!=='stats')return;
+      const month=el('statsMonth').value;
+      el('statsResults').replaceChildren();
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)){el('statsStatus').textContent='Choisis un mois valide.';return;}
+      setPending(true);el('statsStatus').textContent='Chargement…';
+      try{
+        const first=month+'-01';
+        const next=new Date(first+'T00:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);
+        const from=localToUtc(first+'T00:00'),to=localToUtc(next.toISOString().slice(0,10)+'T00:00');
+        const data=await api('listAgenda',{from,to});
+        if(!Array.isArray(data.appointments))throw Error('Statistiques indisponibles.');
+        const rows=data.appointments.filter(a=>Date.parse(a.start_at)>=Date.parse(from)&&Date.parse(a.start_at)<Date.parse(to));
+        const count=status=>rows.filter(a=>a.status===status).length;
+        const completed=rows.filter(a=>a.status==='completed');
+        const cents=completed.reduce((sum,a)=>sum+Number(a.price_cents),0);
+        const panel=el('statsResults');
+        for(const [label,value] of [
+          ['Rendez-vous prévus',String(count('planned'))],
+          ['Rendez-vous terminés',String(count('completed'))],
+          ['Rendez-vous annulés',String(count('cancelled'))],
+          ['Clientes distinctes reçues',String(new Set(completed.map(a=>a.client_id).filter(Boolean)).size)],
+          ['Montant des rendez-vous terminés',catalogMoney(cents)]
+        ]){
+          const card=catalogNode('article',undefined,'client-block');
+          card.append(catalogNode('h3',label),catalogNode('strong',value));panel.append(card);
+        }
+        el('statsStatus').textContent=rows.length?'':'Aucun rendez-vous dans ce mois.';
+      }catch(e){if(connected)el('statsStatus').textContent=e.message||'Statistiques indisponibles.';}
+      finally{setPending(false);}
+    }
+    el('statsMonth').onchange=()=>loadStats();
+
     function showHome() {
       if (!connected || pending) return;
       releasePhotoUrls();
@@ -1838,18 +1912,25 @@
       selected = null;
       clearCatalog();
       agendaClear();
+      clearExtraPanels();
       el('clientsPanel').hidden = true;
       el('homeContent').hidden = false;
       window.scrollTo(0,0);
     }
 
-    async function showClients() {
+    async function showClients(mode='clients') {
       if (!connected || pending) return;
       releasePhotoUrls();
       view = 'list';
+      clientToolMode=['photos','technical'].includes(mode)?mode:'clients';
+      el('clientsTitle').textContent=({clients:'Mes clientes',photos:'Photos des poses',technical:'Fiches techniques'}[clientToolMode])+' ♡';
+      el('clientToolHint').hidden=clientToolMode==='clients';
+      el('clientToolHint').textContent=clientToolMode==='photos'?'Choisis une cliente, puis une prestation pour consulter ou enregistrer ses photos.':'Choisis une cliente pour consulter et modifier ses notes techniques et l’historique de ses poses.';
+      el('newClientButton').hidden=clientToolMode!=='clients';
       selected = null;
       clearCatalog();
       agendaClear();
+      clearExtraPanels();
       el('homeContent').hidden = true;
       el('clientsPanel').hidden = false;
       el('clientListView').hidden = false;
@@ -1857,6 +1938,7 @@
       el('clientDetail').hidden = true;
       listReady = false;
       clients = [];
+      el('clientSearch').value='';
       el('clientCount').textContent = '';
       el('clientList').replaceChildren();
       el('retryClients').hidden = true;
@@ -1953,8 +2035,8 @@
       d.hidden = false;
       d.innerHTML = `<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div>
         <h2 id="detailName"></h2><p id="detailService"></p>
-        <div class="client-block"><h3>Fidélité ♡</h3><div id="detailStamps" class="stamps"></div><p class="demo-note">Aperçu : pas encore relié au Beauty Club. Aucun solde réel affiché.</p></div>
-        <div class="client-block">
+        <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><div id="detailStamps" class="stamps"></div><p class="demo-note">Aperçu : pas encore relié au Beauty Club. Aucun solde réel affiché.</p></div>
+        <div class="client-block" id="detailHistoryBlock">
           <h3>Historique des prestations</h3>
           <div class="client-toolbar"><button type="button" class="primary" id="newHistory">+ Nouvelle prestation</button><button type="button" class="secondary" id="refreshHistory">Actualiser</button></div>
           <p id="historyStatus" role="status" aria-live="polite"></p>
@@ -1969,7 +2051,7 @@
           </form>
           <div id="detailHistory"></div>
         </div>
-        <div class="client-block"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose fictifs</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status" aria-live="polite"></p></div>
+        <div class="client-block" id="detailTechnicalBlock"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose fictifs</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status" aria-live="polite"></p></div>
         <div class="client-block" id="photoSection">
           <h3>Photos des poses ♡</h3>
           <p id="photoDriveStatus" class="demo-note"></p>
@@ -1985,12 +2067,18 @@
           <button type="button" class="primary" id="uploadPhoto">Enregistrer la photo</button>
           <p id="photoStatus" role="status" aria-live="polite"></p>
         </div>
-        <div class="client-block"><h3>Modifier la fiche</h3><label for="editName">Nom fictif</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche test</button></div>`;
+        <div class="client-block" id="detailEditBlock"><h3>Modifier la fiche</h3><label for="editName">Nom fictif</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche test</button></div>`;
       el('detailName').textContent = c.name;
       el('detailService').textContent = c.service;
       el('editName').value = c.name;
       el('editService').value = c.service;
-      el('backClients').onclick = showClients;
+      el('backClients').textContent='‹ Liste des clientes';
+      el('backClients').onclick = ()=>showClients(clientToolMode);
+      el('detailLoyaltyBlock').hidden=clientToolMode!=='clients';
+      el('detailTechnicalBlock').hidden=clientToolMode==='photos';
+      el('detailEditBlock').hidden=clientToolMode!=='clients';
+      el('photoSection').hidden=clientToolMode==='technical';
+      if(clientToolMode==='photos')el('detailHistoryBlock').hidden=false;
       for(let i=0;i<10;i++){
         const stamp=document.createElement('span');
         stamp.className='stamp';
@@ -2057,6 +2145,7 @@
           photosButton.textContent='Photos';
           photosButton.onclick=()=>{
             selectPhotoPrestation(item.id);
+            el('photoSection').hidden=false;
             el('photoSection').scrollIntoView({behavior:'smooth',block:'start'});
           };
           actions.append(edit,del,photosButton);
