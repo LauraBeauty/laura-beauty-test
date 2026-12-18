@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#946074">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Beauty Club">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Laura Beauty Club • Réservations</title>
 <link rel="manifest" href="./club-manifest.json">
 <link rel="apple-touch-icon" href="./club-icon.png">
@@ -23,7 +26,7 @@ h2{font:400 27px/1.2 Georgia;margin:0 0 13px}
 h3{font-size:15px;margin-top:22px}
 p{margin:10px 0;line-height:1.55}
 section{background:var(--paper);border:1px solid #fff;border-radius:25px;padding:clamp(17px,5vw,25px);margin:18px 0;box-shadow:0 9px 32px #79505e10;scroll-margin-top:16px}
-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 nav a{border:1px solid var(--line);border-radius:14px;background:#fff9;padding:12px 5px;text-align:center;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
 label{display:block;font-weight:650;font-size:14px;margin:19px 0 7px}
 button,input,select{font:inherit;color:inherit;min-width:0}
@@ -59,6 +62,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 .panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .panel-heading h2{margin:0}
 .panel-heading button{font-size:13px;padding:8px 13px}
+nav button{font-size:13px;padding:10px 5px}
+.stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:17px 0}
+.stamp{display:grid;place-items:center;aspect-ratio:1;border:1px dashed var(--rose);border-radius:50%;font:30px Georgia;background:#fff;color:var(--rose);max-width:76px;width:100%;margin:auto}
+.stamp.filled{background:var(--rose);color:white;border-style:solid}
+.loyaltyStat{background:#f5e8ec;border-radius:16px;padding:14px;margin:12px 0}
+.loyaltyStat strong{font-size:20px}
+.installSteps{padding-left:22px;font-size:14px}
+#logout{display:block;margin:10px auto;font-size:13px}
 small,footer,.hint{font-size:13px;line-height:1.5;color:var(--muted)}
 footer{text-align:center;margin:25px 0}
 [hidden]{display:none!important}
@@ -69,8 +80,11 @@ footer{text-align:center;margin:25px 0}
 <main>
 <header><div class="monogram"><span>LB</span></div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
 <p id="status" role="status" aria-live="polite">Connexion…</p>
-<section id="privateEntry" hidden><h2>Mon invitation</h2><p>Si tu as reçu un lien privé de Laura, tu peux le coller ici. Il ne sera pas mémorisé par cette application.</p><label for="privateLink">Lien privé</label><input id="privateLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><p><button id="openPrivateLink" type="button">Ouvrir mon espace</button></p></section>
-<nav id="clubNav" hidden aria-label="Mon espace"><button type="button" class="secondary" id="navReserve">Réserver</button><button type="button" class="secondary" id="navMine">Mes rendez-vous</button></nav>
+<section id="privateEntry" hidden><h2>Mon invitation</h2><p>Colle le lien privé que Laura t’a envoyé. Sur ton appareil personnel, ta connexion sera mémorisée : tu n’auras plus à le rechercher à chaque ouverture.</p><label for="privateLink">Lien privé</label><input id="privateLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><p><button id="openPrivateLink" type="button">Ouvrir mon espace</button></p></section>
+<nav id="clubNav" hidden aria-label="Mon espace"><button type="button" class="secondary" id="navReserve">Réserver</button><button type="button" class="secondary" id="navMine">Mes rendez-vous</button><button type="button" class="secondary" id="navLoyalty">Ma fidélité</button></nav>
+<section id="installPanel" hidden><h2>Installer Beauty Club ♡</h2><p>Retrouve tes rendez-vous et ta carte de fidélité directement sur ton écran d’accueil.</p>
+<button type="button" id="installApp">Installer sur mon téléphone</button>
+<div id="installHelp" hidden><p><strong>Sur iPhone (Safari)</strong></p><ol class="installSteps"><li>Appuie sur le bouton de partage de Safari.</li><li>Choisis « Sur l’écran d’accueil » et active « Ouvrir comme app web » si proposé.</li><li>Appuie sur Ajouter, puis ouvre l’icône Beauty Club.</li></ol><p><strong>Sur Android (Chrome)</strong></p><p class="hint">Menu ⋮ → Installer l’application ou Ajouter à l’écran d’accueil. Si tu es dans Instagram ou Messenger, ouvre d’abord le lien dans Safari ou Chrome.</p><p class="hint">Si ton téléphone demande ton invitation au premier lancement de l’icône, copie-la ici et colle-la une seule fois dans l’application installée.</p><button class="secondary" type="button" id="copyInstallLink">Copier mon lien privé</button><p id="installStatus" role="status"></p></div></section>
 <section id="reservation" hidden>
 <h2>Prendre rendez-vous ♡</h2>
 <p>Choisis ta prestation, puis un créneau qui te convient.</p>
@@ -86,14 +100,49 @@ footer{text-align:center;margin:25px 0}
 <div id="confirmBox" hidden><p id="selection" aria-live="polite"></p><button id="reserve" type="button">Confirmer mon rendez-vous</button></div>
 </section>
 <section id="minePanel" hidden><div class="panel-heading"><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button></div><div id="mine" aria-live="polite"></div><p id="cancelPolicy" class="hint">Pour annuler ou modifier un rendez-vous, contacte Laura.</p></section>
+<section id="loyaltyPanel" hidden><div class="panel-heading"><h2>Ma fidélité ♡</h2><button class="secondary" id="refreshLoyalty" type="button">Actualiser</button></div><div id="loyaltyContent" aria-live="polite"></div></section>
 <section id="clubPush" hidden><h2>Mes rappels ♡</h2><p id="clubPushStatus" role="status" aria-live="polite"></p><button id="clubPushEnable" type="button" hidden>Activer mes rappels</button><button id="clubPushDisable" type="button" class="secondary" hidden>Désactiver mes rappels</button><p class="hint">Aucune information personnelle sur l’écran verrouillé. Les notifications ne sont pas garanties si ton appareil est indisponible.</p></section>
-<footer>Laura Beauty Club · Bêta privée</footer>
+<button type="button" class="secondary" id="logout" hidden>Se déconnecter de cet appareil</button>
+<footer>Laura Beauty Club</footer>
 </main>
 <script>
 'use strict';
 const API='https://laura-beauty-pro-api.bylaura-beautyclub.workers.dev';
 const $=id=>document.getElementById(id);
-let token=new URLSearchParams(location.hash.slice(1)).get('t')||'';
+const SESSION_KEY='lb-club-session-v1';
+const validToken=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t);
+function savedToken(){try{return localStorage.getItem(SESSION_KEY)||'';}catch{return '';}}
+function saveToken(t){try{localStorage.setItem(SESSION_KEY,t);return true;}catch{return false;}}
+function forgetToken(){try{localStorage.removeItem(SESSION_KEY);}catch{}}
+function clearPrivateHash(){try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch{}}
+const fragment=new URLSearchParams(location.hash.slice(1));
+let token=fragment.has('t')?fragment.get('t'):savedToken();
+if(fragment.has('t')&&token!==savedToken())forgetToken();
+let sessionEpoch=0;
+let installPrompt=null;
+let loyaltyLoading=false;
+let clubRegistrationPromise=null;
+function standalone(){return Boolean((typeof navigator!=='undefined'&&navigator.standalone)||(typeof matchMedia!=='undefined'&&matchMedia('(display-mode: standalone)').matches));}
+function privateUrl(){return location.origin+location.pathname+'#t='+token;}
+function registerClub(){if(typeof navigator==='undefined'||!navigator.serviceWorker)return Promise.resolve(null);
+ if(!clubRegistrationPromise)clubRegistrationPromise=navigator.serviceWorker.register('./club-sw.js',{scope:'./booking.html'}).catch(()=>null);
+ return clubRegistrationPromise;
+}
+if(typeof window!=='undefined'){
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
+ window.addEventListener('appinstalled',()=>{$('installPanel').hidden=true;installPrompt=null;});
+ window.addEventListener('storage',e=>{if(e.key===SESSION_KEY&&token&&e.newValue!==token)lockPrivateView('La connexion a changé. Ouvre ton invitation personnelle.',false);});
+}
+$('installApp').onclick=async()=>{
+ if(!token||accessLost)return;
+ if(installPrompt){const p=installPrompt;installPrompt=null;try{await p.prompt();const result=await p.userChoice;if(result.outcome==='accepted'){$('installPanel').hidden=true;return;}}catch{}}
+ $('installHelp').hidden=false;
+};
+$('copyInstallLink').onclick=async()=>{
+ if(!validToken(token)||accessLost)return;
+ try{await navigator.clipboard.writeText(privateUrl());$('installStatus').textContent='Lien copié ♡ Garde-le privé.';}
+ catch{$('installStatus').textContent='Retrouve le lien privé dans le message de Laura et colle-le lors du premier lancement.';}
+};
 let services=[],extras=[],selected=null,quoted=null,locked=false,accessLost=false,cancellationEnabled=false;
 const fmt=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function local(n){const p=Object.fromEntries(fmt.formatToParts(new Date(n)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;}
@@ -111,20 +160,22 @@ const dateTime=n=>new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',we
 function msg(s){$('status').textContent=s;}
 function showResult(s){msg(s);$('status').scrollIntoView?.({block:'center',behavior:'auto'});}
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
-function busy(v){locked=v||accessLost;document.querySelectorAll('button,input,select').forEach(n=>n.disabled=locked);if(!locked)updateWeekButtons();}
+function busy(v){locked=v||accessLost;document.querySelectorAll('button,input,select').forEach(n=>n.disabled=locked);if(!locked)updateWeekButtons();if(accessLost){$('privateLink').disabled=false;$('openPrivateLink').disabled=false;}}
 function updateWeekButtons(){ $('prevWeek').disabled=!$('day').value||$('day').value<=$('day').min; }
 function clearSlots(){selected=null;quoted=null;$('slots').replaceChildren();$('slotsStatus').textContent='';$('confirmBox').hidden=true;}
-function lockPrivateView(message){
- accessLost=true;token='';services=[];extras=[];clearSlots();
- for(const id of ['service','extras','mine'])$(id).replaceChildren();
- $('quote').textContent='';$('selection').textContent='';
- for(const id of ['reservation','minePanel','clubNav','clubPush'])$(id).hidden=true;
- msg(message);busy(true);
+function lockPrivateView(message,clearSaved=true){
+ sessionEpoch++;accessLost=true;if(clearSaved)forgetToken();clearPrivateHash();token='';services=[];extras=[];clearSlots();
+ for(const id of ['service','extras','mine','loyaltyContent'])$(id).replaceChildren();
+ for(const id of ['quote','selection','installStatus','clubPushStatus'])$(id).textContent='';
+ for(const id of ['reservation','minePanel','clubNav','clubPush','loyaltyPanel','installPanel','logout'])$(id).hidden=true;
+ $('privateEntry').hidden=false;msg(message);busy(true);
 }
 async function call(action,values={}){
  if(accessLost)throw Error('Ce lien ne permet plus d’accéder aux réservations.');
+ const epoch=sessionEpoch;
  const response=await fetch(API,{method:'POST',body:new URLSearchParams({action,bookingToken:token,...values}),credentials:'omit',cache:'no-store',redirect:'error'});
  const d=await response.json();
+ if(epoch!==sessionEpoch)throw Error('Connexion fermée.');
  if(response.status===401||response.status===403)lockPrivateView(d.message||'Ce lien est invalide ou expiré. Contacte Laura.');
  if(!response.ok||d.status!=='ok')throw Error(d.message||'La réservation est temporairement indisponible.');
  return d;
@@ -229,6 +280,37 @@ $('prevWeek').onclick=()=>shiftWeek(-7);
 $('nextWeek').onclick=()=>shiftWeek(7);
 $('navReserve').onclick=()=>$('reservation').scrollIntoView();
 $('navMine').onclick=()=>$('minePanel').scrollIntoView();
+$('navLoyalty').onclick=()=>{$('loyaltyPanel').scrollIntoView();void loadLoyalty();};
+async function loadLoyalty(){
+ if(accessLost||!validToken(token)||loyaltyLoading)return;
+ loyaltyLoading=true;$('refreshLoyalty').disabled=true;$('loyaltyContent').replaceChildren(el('p','Chargement de ta carte…'));
+ try{
+   const d=await call('publicBookingLoyalty');
+   const root=$('loyaltyContent');root.replaceChildren();
+   if(!d.linked){root.append(el('p','Ta carte de fidélité n’est pas encore associée à ton espace. Demande à Laura de la relier.'));return;}
+   const visits=d.visits,rewards=d.rewards;
+   if(!Number.isInteger(visits)||visits<0||visits>9||!Number.isSafeInteger(rewards)||rewards<0)throw Error('Carte indisponible.');
+   const score=el('strong',visits+' / 9 tampons');root.append(score);
+   const stamps=el('div');stamps.className='stamps';stamps.setAttribute('aria-hidden','true');
+   for(let i=0;i<9;i++){const stamp=el('span',i<visits?'♥':'♡');stamp.className='stamp'+(i<visits?' filled':'');stamps.append(stamp);}
+   root.append(stamps,el('p',visits===9?'10 € de réduction disponibles ♡':'Encore '+(9-visits)+' tampon'+(9-visits===1?'':'s')+' avant ta récompense de 10 €.'));
+   const box=el('div');box.className='loyaltyStat';box.append(el('h3','Mon parrainage'),el('strong',String(rewards)),el('p',rewards===0?'Aucune réduction de parrainage disponible pour le moment.':rewards===1?'Réduction de parrainage disponible.':'Réductions de parrainage disponibles.'));root.append(box);
+   root.append(el('p','Tes tampons et tes récompenses sont actualisés par Laura.'));
+ }catch(e){if(!accessLost)$('loyaltyContent').replaceChildren(el('p','Fidélité temporairement indisponible. Réessaie avec Actualiser.'));}
+ finally{loyaltyLoading=false;$('refreshLoyalty').disabled=accessLost;}
+}
+$('refreshLoyalty').onclick=loadLoyalty;
+$('logout').onclick=async()=>{
+ if(!validToken(token)||accessLost||!confirm('Te déconnecter de cet appareil ?'))return;
+ // Retirer la notification locale de cet appareil, sans modifier les autres appareils.
+ const reg=clubReg;lockPrivateView('Tu es déconnectée. Ouvre ton invitation pour te reconnecter.');
+ try{const sub=await reg?.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch{}
+};
+if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'&&!accessLost&&!locked&&validToken(token)&&!$('loyaltyPanel').hidden){
+  void loadLoyalty();void loadMine().catch(()=>{});
+ }
+});
 // Aucun abonnement automatique. L'autorisation est uniquement demandée au clic.
 let clubReg=null,clubConfig=null;
 function clubPushStatus(s){$('clubPushStatus').textContent=s;}
@@ -244,9 +326,9 @@ async function loadClubPush(){
   try{
     clubConfig=await call('publicBookingClientPushConfig');
     if(!clubConfig.enabled)return clubPushStatus('Les rappels ne sont pas encore ouverts.');
-    clubReg=await navigator.serviceWorker.register('./club-sw.js',{scope:'./booking.html'});
+    clubReg=await registerClub();
     // Ne jamais utiliser navigator.serviceWorker.ready : la portée Pro peut être active.
-    if(!clubReg.active)return clubPushStatus('Installation des rappels en cours. Ferme et rouvre Beauty Club.');
+    if(!clubReg?.active)return clubPushStatus('Installation des rappels en cours. Ferme et rouvre Beauty Club.');
     const current=await clubReg.pushManager.getSubscription();
     const active=current&&(await call('publicBookingClientPushStatus',{endpoint:current.endpoint})).subscribed;
     clubButtons(Boolean(active));
@@ -291,16 +373,21 @@ $('openPrivateLink').onclick=()=>{
 };
 
 (async()=>{
- if(!/^[a-f0-9]{64}$/.test(token)){msg('Ouvre ton lien privé de réservation reçu de Laura.');$('privateEntry').hidden=false;return;}
+ void registerClub();
+ if(!validToken(token)){forgetToken();clearPrivateHash();msg('Ouvre ton lien privé de réservation reçu de Laura.');$('privateEntry').hidden=false;return;}
  busy(true);
  try{
   const d=await call('publicBookingCatalog');services=d.services;extras=d.extras;cancellationEnabled=d.cancellation_enabled===true;
+  const remembered=saveToken(token);clearPrivateHash();
+  $('privateEntry').hidden=true;$('logout').hidden=false;$('installPanel').hidden=standalone();
   if(cancellationEnabled)$('cancelPolicy').textContent='Annulation gratuite en ligne au moins 24 h avant. En dessous de 24 h, contacte Laura : rendez-vous de remplacement la semaine suivante selon les disponibilités, avec un supplément de 5 €. Pour modifier, contacte Laura.';
   const placeholder=el('option','Choisis une prestation');placeholder.value='';$('service').append(placeholder);
   for(const category of [...new Set(services.map(s=>s.category||'Prestations'))]){const group=el('optgroup');group.label=category;for(const s of services.filter(s=>(s.category||'Prestations')===category)){const o=el('option',s.name+' • '+money(s.price_cents)+' • '+duration(s.duration_minutes));o.value=s.id;group.append(o);}$('service').append(group);}
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
   $('reservation').hidden=false;$('minePanel').hidden=false;$('clubNav').hidden=false;
-  await loadMine();msg('');
+  $('loyaltyPanel').hidden=false;
+  await loadMine();if(!accessLost)msg(remembered?'':'Ce navigateur ne permet pas de mémoriser ta connexion.');
+  if(!accessLost)void loadLoyalty();
   if(d.client_push_available===true&&!accessLost)await loadClubPush();
  }catch(e){msg(e.message);}
  finally{busy(false);}
