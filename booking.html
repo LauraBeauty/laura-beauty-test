@@ -6,6 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#946074">
 <title>Laura Beauty Club • Réservations</title>
+<link rel="manifest" href="./club-manifest.json">
+<link rel="apple-touch-icon" href="./club-icon.png">
 <style>
 :root{color-scheme:light;--rose:#88576a;--ink:#563b45;--muted:#735660;--pale:#f1dce4;--paper:#fffaf8;--line:#e4cbd3}
 *{box-sizing:border-box}
@@ -67,6 +69,7 @@ footer{text-align:center;margin:25px 0}
 <main>
 <header><div class="monogram"><span>LB</span></div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
 <p id="status" role="status" aria-live="polite">Connexion…</p>
+<section id="privateEntry" hidden><h2>Mon invitation</h2><p>Si tu as reçu un lien privé de Laura, tu peux le coller ici. Il ne sera pas mémorisé par cette application.</p><label for="privateLink">Lien privé</label><input id="privateLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><p><button id="openPrivateLink" type="button">Ouvrir mon espace</button></p></section>
 <nav id="clubNav" hidden aria-label="Mon espace"><button type="button" class="secondary" id="navReserve">Réserver</button><button type="button" class="secondary" id="navMine">Mes rendez-vous</button></nav>
 <section id="reservation" hidden>
 <h2>Prendre rendez-vous ♡</h2>
@@ -83,6 +86,7 @@ footer{text-align:center;margin:25px 0}
 <div id="confirmBox" hidden><p id="selection" aria-live="polite"></p><button id="reserve" type="button">Confirmer mon rendez-vous</button></div>
 </section>
 <section id="minePanel" hidden><div class="panel-heading"><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button></div><div id="mine" aria-live="polite"></div><p id="cancelPolicy" class="hint">Pour annuler ou modifier un rendez-vous, contacte Laura.</p></section>
+<section id="clubPush" hidden><h2>Mes rappels ♡</h2><p id="clubPushStatus" role="status" aria-live="polite"></p><button id="clubPushEnable" type="button" hidden>Activer mes rappels</button><button id="clubPushDisable" type="button" class="secondary" hidden>Désactiver mes rappels</button><p class="hint">Aucune information personnelle sur l’écran verrouillé. Les notifications ne sont pas garanties si ton appareil est indisponible.</p></section>
 <footer>Laura Beauty Club · Bêta privée</footer>
 </main>
 <script>
@@ -114,7 +118,7 @@ function lockPrivateView(message){
  accessLost=true;token='';services=[];extras=[];clearSlots();
  for(const id of ['service','extras','mine'])$(id).replaceChildren();
  $('quote').textContent='';$('selection').textContent='';
- for(const id of ['reservation','minePanel','clubNav'])$(id).hidden=true;
+ for(const id of ['reservation','minePanel','clubNav','clubPush'])$(id).hidden=true;
  msg(message);busy(true);
 }
 async function call(action,values={}){
@@ -225,8 +229,69 @@ $('prevWeek').onclick=()=>shiftWeek(-7);
 $('nextWeek').onclick=()=>shiftWeek(7);
 $('navReserve').onclick=()=>$('reservation').scrollIntoView();
 $('navMine').onclick=()=>$('minePanel').scrollIntoView();
+// Aucun abonnement automatique. L'autorisation est uniquement demandée au clic.
+let clubReg=null,clubConfig=null;
+function clubPushStatus(s){$('clubPushStatus').textContent=s;}
+function clubButtons(active){$('clubPushEnable').hidden=active;$('clubPushDisable').hidden=!active;}
+async function loadClubPush(){
+  if(accessLost)return;
+  $('clubPush').hidden=false;
+  clubButtons(false);
+  $('clubPushEnable').hidden=true;
+  if(typeof navigator==='undefined'||!navigator.serviceWorker||typeof Notification==='undefined'||typeof PushManager==='undefined'){
+    clubPushStatus('Sur iPhone : ajoute Beauty Club à ton écran d’accueil, puis ouvre son icône.');return;
+  }
+  try{
+    clubConfig=await call('publicBookingClientPushConfig');
+    if(!clubConfig.enabled)return clubPushStatus('Les rappels ne sont pas encore ouverts.');
+    clubReg=await navigator.serviceWorker.register('./club-sw.js',{scope:'./booking.html'});
+    // Ne jamais utiliser navigator.serviceWorker.ready : la portée Pro peut être active.
+    if(!clubReg.active)return clubPushStatus('Installation des rappels en cours. Ferme et rouvre Beauty Club.');
+    const current=await clubReg.pushManager.getSubscription();
+    const active=current&&(await call('publicBookingClientPushStatus',{endpoint:current.endpoint})).subscribed;
+    clubButtons(Boolean(active));
+    clubPushStatus(active?'Rappels activés sur cet appareil ♡':Notification.permission==='denied'?'Notifications refusées. Tu peux modifier ce choix dans les réglages de ton appareil.':'Active les rappels si tu souhaites recevoir une notification avant tes rendez-vous.');
+  }catch(e){if(!accessLost)clubPushStatus('Rappels temporairement indisponibles. Réessaie plus tard.');}
+}
+function clubKey(s){const base=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base.padEnd(Math.ceil(base.length/4)*4,'=')),c=>c.charCodeAt(0));}
+$('clubPushEnable').onclick=async()=>{
+  if(locked||!clubReg?.active||!clubConfig?.enabled)return;
+  // Appel effectué immédiatement pendant l'interaction utilisateur.
+  let permissionPromise;
+  try{permissionPromise=Notification.requestPermission();}catch{return clubPushStatus('Impossible de demander l’autorisation.');}
+  busy(true);
+  try{
+    if(await permissionPromise!=='granted')return clubPushStatus('Les notifications restent désactivées.');
+    let sub=await clubReg.pushManager.getSubscription();
+    if(!sub)sub=await clubReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:clubKey(clubConfig.publicKey)});
+    const keys=sub.toJSON().keys;
+    await call('publicBookingClientPushSubscribe',{endpoint:sub.endpoint,p256dh:keys.p256dh,auth:keys.auth});
+    clubButtons(true);clubPushStatus('Rappels activés sur cet appareil ♡');
+  }catch(e){if(!accessLost)clubPushStatus(e.message||'Activation impossible.');}
+  finally{busy(false);}
+};
+$('clubPushDisable').onclick=async()=>{
+  if(locked||!clubReg?.active)return;
+  busy(true);
+  try{
+    const sub=await clubReg.pushManager.getSubscription();
+    if(sub){await call('publicBookingClientPushUnsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();}
+    clubButtons(false);clubPushStatus('Rappels désactivés sur cet appareil.');
+  }catch(e){if(!accessLost)clubPushStatus('Désactivation non confirmée. Réessaie ou désactive les notifications dans tes réglages.');}
+  finally{busy(false);}
+};
+$('openPrivateLink').onclick=()=>{
+  try{
+    const u=new URL($('privateLink').value.trim()),here=new URL(location.href);
+    const t=new URLSearchParams(u.hash.slice(1)).get('t');
+    if(u.origin!==here.origin||u.pathname!==here.pathname||!t||!/^[a-f0-9]{64}$/.test(t))throw Error('invalid');
+    $('privateLink').value='';
+    location.replace(here.origin+here.pathname+'#t='+t);location.reload();
+  }catch{msg('Ce lien ne correspond pas à ton invitation Beauty Club.');}
+};
+
 (async()=>{
- if(!/^[a-f0-9]{64}$/.test(token)){msg('Ouvre ton lien privé de réservation reçu de Laura.');return;}
+ if(!/^[a-f0-9]{64}$/.test(token)){msg('Ouvre ton lien privé de réservation reçu de Laura.');$('privateEntry').hidden=false;return;}
  busy(true);
  try{
   const d=await call('publicBookingCatalog');services=d.services;extras=d.extras;cancellationEnabled=d.cancellation_enabled===true;
@@ -236,6 +301,7 @@ $('navMine').onclick=()=>$('minePanel').scrollIntoView();
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
   $('reservation').hidden=false;$('minePanel').hidden=false;$('clubNav').hidden=false;
   await loadMine();msg('');
+  if(d.client_push_available===true&&!accessLost)await loadClubPush();
  }catch(e){msg(e.message);}
  finally{busy(false);}
 })();

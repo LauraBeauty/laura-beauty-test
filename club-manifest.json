@@ -1,0 +1,12 @@
+{
+  "id": "./booking.html",
+  "name": "Laura Beauty Club",
+  "short_name": "Beauty Club",
+  "lang": "fr",
+  "start_url": "./booking.html",
+  "scope": "./booking.html",
+  "display": "standalone",
+  "background_color": "#f3e0e6",
+  "theme_color": "#946074",
+  "icons": [{"src":"club-icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]
+}

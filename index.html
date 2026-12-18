@@ -481,7 +481,7 @@
       </section>
 
       <p class="footer">Laura Beauty • Nails & Lashes</p>
-      <p class="footer">Version de test</p>
+      <p class="footer">Espace professionnel privé</p>
 
     </div>
 
@@ -606,14 +606,14 @@
       </button>
 
       <p class="test-label">
-        Laura Beauty Pro ♡ • Version de test
+        Laura Beauty Pro ♡ • Espace professionnel privé
       </p>
 
       </div>
       <section id="clientsPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
         <h2 id="clientsTitle">Mes clientes ♡</h2><p id="clientToolHint" class="demo-note" hidden></p>
-        <p class="demo-note">Mode test : fiches, notes et prestations fictives sont enregistrées dans la base de test. Les photos de test sont stockées dans Drive. N’utilise aucune donnée ou photo réelle.</p>
+        <p class="demo-note">Fiches, notes et prestations dans ton espace privé. Les photos sont stockées dans ton Google Drive. Avant le lancement officiel, utilise uniquement des données fictives.</p>
         <div id="clientListView">
           <div class="client-toolbar"><strong id="clientCount"></strong><button id="newClientButton" class="primary" onclick="newClient()">+ Nouvelle cliente</button></div>
           <input id="clientSearch" type="search" placeholder="Rechercher une cliente…" aria-label="Rechercher une cliente" oninput="renderClients()">
@@ -631,7 +631,7 @@
       <section id="catalogPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
         <h2>Prestations &amp; tarifs ♡</h2>
-        <p class="demo-note">Configure les durées, les tarifs et les suppléments des futures réservations. Le catalogue est encore en test et n’est pas visible des clientes.</p>
+        <p class="demo-note">Configure les durées, les tarifs et les suppléments des réservations. Seules les prestations actives sont proposées aux clientes ayant accès à la réservation.</p>
         <p id="catalogStatus" class="catalog-status" role="status" aria-live="polite"></p>
         <div class="client-toolbar">
           <button type="button" class="secondary" onclick="showCatalog()">Actualiser</button>
@@ -668,7 +668,7 @@
       <section id="agendaPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
         <h2 id="agendaTitle">Mon agenda ♡</h2>
-        <p class="demo-note">Bêta privée • heures de Bruxelles. FamilyWall reste indépendant. N’inscris que des clientes fictives dans cette version.</p>
+        <p class="demo-note">Heures de Bruxelles • FamilyWall reste indépendant. Les réservations en ligne sont accessibles sur invitation privée, après ouverture officielle.</p>
         <p id="agendaStatus" role="status" aria-live="polite"></p>
         <div id="agendaNavigation"><div class="client-toolbar agenda-week">
           <button type="button" class="secondary" onclick="agendaWeek(-1)">‹</button>
@@ -682,7 +682,7 @@
         <form id="agendaForm" class="client-block" hidden>
           <h3 id="agendaFormTitle"></h3>
           <div id="agendaNewFields">
-            <label for="agendaClient">Cliente test</label><select id="agendaClient"></select>
+            <label for="agendaClient">Cliente</label><select id="agendaClient"></select>
             <label for="agendaService">Prestation</label><select id="agendaService"></select>
             <div id="agendaExtraChoices"></div><label class="agenda-check"><input type="checkbox" id="agendaLateFee"> Supplément annulation tardive (+5 €)</label><p class="demo-note">À cocher uniquement pour le rendez-vous de remplacement après une annulation à moins de 24 h.</p><p id="agendaQuote"></p>
             <label for="agendaNotes">Notes</label><textarea id="agendaNotes" maxlength="2000"></textarea>
@@ -737,11 +737,11 @@
           <div id="reminderQueue"></div>
           <h4>Relances après une prestation</h4>
           <div id="followupQueue"></div>
-          <p class="demo-note">La liste suit les délais et préférences ci-dessous. Elle n’envoie aucun e-mail.</p>
+          <p class="demo-note">Le suivi indique les rappels en attente et les envois acceptés par le service de notification. La réception sur le téléphone n’est pas garantie.</p>
         </section>
         <section class="client-block" id="agendaMailSection">
-          <h3>Rappels et relances par e-mail</h3>
-          <p class="demo-note">Brouillon optionnel : les envois restent désactivés tant que le relais n’est pas validé. Utilise exclusivement des adresses de test. Renseigne les choix de chaque cliente séparément.</p>
+          <h3>Délais des rappels et relances</h3>
+          <p class="demo-note">Les clientes choisissent elles-mêmes si elles veulent recevoir des rappels dans Beauty Club. Les relances après une prestation restent manuelles.</p>
           <form id="customerMailSettingsForm">
             <label for="customerReminderMinutes">Rappel avant rendez-vous (minutes)</label>
             <input id="customerReminderMinutes" type="number" min="60" max="10080" step="1" required>
@@ -749,7 +749,7 @@
             <input id="customerFollowupDays" type="number" min="7" max="180" step="1" required>
             <button type="submit" class="primary">Enregistrer les délais</button>
           </form>
-          <label for="contactClient">Cliente fictive</label><select id="contactClient"></select>
+          <div hidden><label for="contactClient">Cliente</label><select id="contactClient"></select>
           <button type="button" class="secondary" id="loadContact">Afficher les préférences</button>
           <form id="customerContactForm" hidden>
             <label for="customerEmail">E-mail de test (facultatif)</label>
@@ -757,12 +757,12 @@
             <label class="agenda-check"><input type="checkbox" id="customerAppointmentOptIn"> Accepte les rappels de rendez-vous</label>
             <label class="agenda-check"><input type="checkbox" id="customerFollowupOptIn"> Accepte les relances après une prestation</label>
             <button type="submit" class="primary">Enregistrer les préférences</button>
-          </form>
+          </form></div>
         </section>
         <section class="client-block" id="agendaInvitationSection">
           <h3>Invitation de réservation privée</h3>
-          <p>Pour les tests uniquement. La réservation publique reste fermée par défaut.</p>
-          <label for="invitationClient">Cliente fictive</label><select id="invitationClient"></select>
+          <p>Crée une invitation personnelle et associe-la à la carte de fidélité de la même cliente. Vérifie son identité avant de partager le lien.</p>
+          <label for="invitationClient">Cliente</label><select id="invitationClient"></select>
           <div class="history-actions"><button type="button" id="makeInvitation" class="primary">Créer un lien privé</button><button id="revokeInvitation" class="secondary" type="button">Révoquer le lien</button></div>
           <p id="invitationStatus" role="status"></p>
           <div class="history-actions" id="invitationActions" hidden>
@@ -775,7 +775,7 @@
       <section id="statsPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
         <h2>Statistiques ♡</h2>
-        <p class="demo-note">Base de test • rendez-vous débutant dans le mois sélectionné, heures de Bruxelles.</p>
+        <p class="demo-note">Rendez-vous débutant dans le mois sélectionné, heures de Bruxelles.</p>
         <label for="statsMonth">Mois</label><input id="statsMonth" type="month">
         <button type="button" class="secondary" style="margin-top:10px" onclick="loadStats()">Actualiser</button>
         <p id="statsStatus" role="status" aria-live="polite"></p>
@@ -787,8 +787,8 @@
         <h2>Fidélité ♡</h2>
         <div class="client-block">
           <h3>Carte Beauty Club</h3>
-          <p>Accède à la gestion des cartes de fidélité de la bêta privée : création de cartes fictives, tampons et récompenses.</p>
-          <a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbwRB978TtlfslJ7Y1hIDb4Nw3vWhLu8dIShsgbJt9h_QJCJ2W6-Z0p13A0_Y01ZRN8B8A/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité privée</a>
+          <p>Accède à tes cartes de fidélité existantes, sans modifier leurs tampons ni leurs récompenses. Les liens de réservation s’activent à l’ouverture officielle.</p>
+          <a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbw84WgnQXDNZamrs76BbgKmPoynvTNT2IZ8WVnlBqL6WrnBQE2bsyY9aqUwAZvUu6OX/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité officielle</a>
           <p class="demo-note">Nouvel onglet • connexion Google administrateur. Les vraies cartes restent indépendantes ; aucun solde n’est synchronisé avec Pro.</p>
         </div>
       </section>
@@ -1617,7 +1617,7 @@
       try{
         const data=await api('listReminderQueue');
         if(!connected||view!=='agenda'||agendaMode!=='reminders')return;
-        const labels={sent:'Envoi enregistré',waiting:'Prête pour un envoi (non effectué)',no_consent:'Consentement non renseigné ou refusé',no_email:'Adresse e-mail manquante ou invalide'};
+        const labels={sent:'Envoi enregistré (ancien suivi)',waiting:'Suivi manuel',no_consent:'Suivi manuel',no_email:'Suivi manuel',no_push:'Notifications non activées',push_waiting:'Rappel en attente',push_sent:'Accepté par le service push',push_verify:'Envoi à vérifier',closed:'Réservations en ligne fermées pour cette cliente',manual_followup:'Relance manuelle'};
         for(const [id,items,more,kind] of [['reminderQueue',data.reminders,data.more_reminders,'reminder'],['followupQueue',data.followups,data.more_followups,'followup']]){
           const list=el(id);
           if(!items.length)list.append(catalogNode('p','Aucune cliente à suivre pour le moment.'));
@@ -1628,7 +1628,7 @@
           }
           if(more)list.append(catalogNode('p','100 résultats affichés. D’autres clientes sont à suivre.'));
         }
-        status.textContent=data.mail_enabled?'Envoi automatique configuré côté serveur ; livraison non vérifiée.':'Envoi automatique désactivé • suivi manuel disponible.';
+        status.textContent=data.push_enabled?'Rappels Beauty Club configurés • réception individuelle non garantie.':data.mail_enabled?'Envoi automatique configuré côté serveur ; livraison non vérifiée.':'Envoi automatique désactivé • suivi manuel disponible.';
       }catch(e){if(connected&&agendaMode==='reminders')status.textContent='Suivi indisponible : '+(e.message||'réessaie.');}
     }
     function renderCustomerMailSettings(){
@@ -1721,8 +1721,8 @@
         row.append(agendaButton('Modifier',()=>editAgendaOpening(w)));
         availability.append(row);
       }
-      agendaOptionList(el('invitationClient'),agendaClients, invitationLabel,'Choisir une cliente test');
-      agendaOptionList(el('contactClient'),agendaClients,c=>c.name,'Choisir une cliente test');
+      agendaOptionList(el('invitationClient'),agendaClients, invitationLabel,'Choisir une cliente');
+      agendaOptionList(el('contactClient'),agendaClients,c=>c.name,'Choisir une cliente');
       customerContactId='';el('customerContactForm').reset();el('customerContactForm').hidden=true;
     }
     function closeAgendaEditors(){
@@ -1749,7 +1749,7 @@
       for(const id of ['agendaClient','agendaService'])el(id).required=!a;
       el('agendaStart').value=a?brusselsLocal(a.start_at):el('agendaDate').value+'T09:00';
       if(!a){
-        agendaOptionList(el('agendaClient'),agendaClients,c=>c.name,'Choisir une cliente test');
+        agendaOptionList(el('agendaClient'),agendaClients,c=>c.name,'Choisir une cliente');
         agendaOptionList(el('agendaService'),agendaServices.filter(s=>Number(s.active)===1),s=>s.name,'Choisir une prestation');
         el('agendaNotes').value='';el('agendaLateFee').checked=false;
         renderAgendaExtras();
@@ -1849,7 +1849,7 @@
         if(item!==invitation)return;
         el('agendaInvitationResult').hidden=true;
         el('agendaInvitationResult').textContent='';
-        el('invitationStatus').textContent='Lien de '+item.name+' copié. Colle-le uniquement dans sa carte de test.';
+        el('invitationStatus').textContent='Lien de '+item.name+' copié. Colle-le uniquement dans sa carte de fidélité.';
       }catch{
         if(item!==invitation)return;
         el('agendaInvitationResult').textContent=item.url;
@@ -1876,7 +1876,7 @@
         const link=new URL('booking.html',location.href);
         link.hash='t='+data.token;
         invitation={id:client_id,epoch,name,url:link.href};
-        el('invitationStatus').textContent='Lien de test créé pour '+name+'. Vérifie la fiche avant de le copier.';
+        el('invitationStatus').textContent='Lien privé créé pour '+name+'. Vérifie la fiche avant de le copier.';
         el('invitationActions').hidden=false;
       }catch(e){
         if(invitationIsCurrent(client_id,epoch))el('invitationStatus').textContent=e.message||'Opération impossible.';
@@ -2004,7 +2004,7 @@
       const q = el('clientSearch').value.trim().toLocaleLowerCase('fr');
       const list = el('clientList');
       list.replaceChildren();
-      el('clientCount').textContent = clients.length+' cliente(s) test';
+      el('clientCount').textContent = clients.length+' cliente(s)';
       const matches = clients.filter(c => c.name.toLocaleLowerCase('fr').includes(q))
         .sort((a,b) => a.name.localeCompare(b.name,'fr'));
       for (const c of matches) {
@@ -2071,7 +2071,7 @@
       d.hidden = false;
       d.innerHTML = `<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div>
         <h2 id="detailName"></h2><p id="detailService"></p>
-        <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><p class="demo-note">La carte n’est pas encore associée à cette fiche. Vérifie l’identité avant toute modification.</p><a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbwRB978TtlfslJ7Y1hIDb4Nw3vWhLu8dIShsgbJt9h_QJCJ2W6-Z0p13A0_Y01ZRN8B8A/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité privée</a></div>
+        <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><p class="demo-note">La carte n’est pas encore associée à cette fiche. Vérifie l’identité avant toute modification.</p><a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbw84WgnQXDNZamrs76BbgKmPoynvTNT2IZ8WVnlBqL6WrnBQE2bsyY9aqUwAZvUu6OX/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité officielle</a></div>
         <div class="client-block" id="detailHistoryBlock">
           <h3>Historique des prestations</h3>
           <div class="client-toolbar"><button type="button" class="primary" id="newHistory">+ Nouvelle prestation</button><button type="button" class="secondary" id="refreshHistory">Actualiser</button></div>
@@ -2081,13 +2081,13 @@
             <label for="historyDate">Date de la prestation</label><input id="historyDate" type="date" min="2000-01-01" required>
             <label for="historyInput">Prestation réalisée</label><input id="historyInput" maxlength="120" placeholder="Ex. Retouche gel" required>
             <label for="historyNotes">Produits utilisés et notes de cette pose</label><textarea id="historyNotes" rows="4" maxlength="2000" placeholder="Ex. Gel Beautilux, nude Canni, forme amande"></textarea>
-            <p class="demo-note">Données de test uniquement.</p>
+            <p class="demo-note">Utilise uniquement les informations nécessaires au suivi.</p>
             <button type="submit" class="primary" id="addHistory">Enregistrer la prestation</button>
             <button type="button" class="secondary" id="cancelHistory">Annuler</button>
           </form>
           <div id="detailHistory"></div>
         </div>
-        <div class="client-block" id="detailTechnicalBlock"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose fictifs</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status" aria-live="polite"></p></div>
+        <div class="client-block" id="detailTechnicalBlock"><h3>Fiche technique</h3><label for="technicalNotes">Produits et notes de pose</label><textarea id="technicalNotes" rows="4" maxlength="2000"></textarea><button class="primary" id="saveNotes" style="margin-top:10px">Enregistrer</button><p id="noteStatus" role="status" aria-live="polite"></p></div>
         <div class="client-block" id="photoSection">
           <h3>Photos des poses ♡</h3>
           <p id="photoDriveStatus" class="demo-note"></p>
@@ -2099,11 +2099,11 @@
           <label for="photoInput">Importer une photo depuis la galerie</label><input id="photoInput" type="file" accept="image/*">
           <label for="cameraInput">Prendre une photo</label><input id="cameraInput" type="file" accept="image/*" capture="environment">
           <p id="selectedPhoto" class="demo-note"></p>
-          <p class="demo-note">Images fictives uniquement • 5 photos maximum par prestation • compression automatique à 300 Ko maximum.</p>
+          <p class="demo-note">5 photos maximum par prestation • compression automatique à 300 Ko maximum.</p>
           <button type="button" class="primary" id="uploadPhoto">Enregistrer la photo</button>
           <p id="photoStatus" role="status" aria-live="polite"></p>
         </div>
-        <div class="client-block" id="detailEditBlock"><h3>Modifier la fiche</h3><label for="editName">Nom fictif</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche test</button></div>`;
+        <div class="client-block" id="detailEditBlock"><h3>Modifier la fiche</h3><label for="editName">Nom</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche</button></div>`;
       el('detailName').textContent = c.name;
       el('detailService').textContent = c.service;
       el('editName').value = c.name;
@@ -2259,7 +2259,7 @@
       async function deleteHistory(prestationId){
         if(pending || !connected || selected!==id)return;
         if(!driveReady()){historyStatus('Connecte Google Drive avant de supprimer une prestation.');return;}
-        if(!confirm('Supprimer définitivement cette prestation test ?'))return;
+        if(!confirm('Supprimer définitivement cette prestation ?'))return;
         setPending(true);
         historyStatus('Suppression…');
         let deleted=false;
@@ -2287,7 +2287,7 @@
           Object.assign(c,{name,service,notes});
           el('detailName').textContent=c.name;
           el('detailService').textContent=c.service;
-          status.textContent='Enregistré dans la base de test ♡';
+          status.textContent='Enregistré ♡';
         }catch(e){if(connected)status.textContent=e.message||'Enregistrement impossible.';}
         finally{setPending(false);}
       }
@@ -2296,7 +2296,7 @@
       el('deleteClient').onclick=async()=>{
         if(pending)return;
         if(!driveReady()){el('editStatus').textContent='Connecte Google Drive avant de supprimer une fiche.';return;}
-        if(!confirm('Supprimer définitivement la fiche test de '+c.name+' et son historique de prestations ?'))return;
+        if(!confirm('Supprimer définitivement la fiche de '+c.name+' et son historique de prestations ?'))return;
         setPending(true);
         let deleted=false;
         try{
@@ -2449,7 +2449,7 @@
         if(!driveReady()){photoMessage('Connecte Google Drive en haut de la page.');return;}
         if(!photoListReady){photoMessage('Actualise les photos avant un nouvel ajout.');return;}
         if(photoList.length>=5){photoMessage('Maximum 5 photos par prestation.');return;}
-        if(!chosenFile){photoMessage('Sélectionne ou prends une photo de test.');return;}
+        if(!chosenFile){photoMessage('Sélectionne ou prends une photo.');return;}
         const type=el('photoType').value;
         const file=chosenFile;
         const prestationId=currentPhotoPrestation;
