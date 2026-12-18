@@ -373,7 +373,10 @@
     #agendaPanel #agendaInvitationResult {overflow-wrap:anywhere;user-select:all;}
     #agendaPanel .catalog-meta {font-size:13px;color:var(--rose);}
     #agendaPanel .catalog-state {font-size:12px;font-weight:bold;}
-    </style>
+      .loyalty-stamps {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0;max-width:330px}
+    .loyalty-stamps span {aspect-ratio:1;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;opacity:.65;font-size:15px}
+    .loyalty-stamps span.filled {background:#8c5f72;color:#fff;opacity:1;font-size:23px}
+  </style>
 </head>
 
 <body>
@@ -783,14 +786,13 @@
         <p class="demo-note">Les montants des rendez-vous terminés sont des estimations d’après les tarifs enregistrés, pas des paiements encaissés. Les prestations saisies manuellement dans l’historique ne sont pas incluses.</p>
       </section>
       <section id="loyaltyPanel" class="client-panel" hidden>
-        <button class="secondary" onclick="showHome()">‹ Accueil</button>
-        <h2>Fidélité ♡</h2>
-        <div class="client-block">
-          <h3>Carte Beauty Club</h3>
-          <p>Accède à tes cartes de fidélité existantes, sans modifier leurs tampons ni leurs récompenses. Les liens de réservation s’activent à l’ouverture officielle.</p>
-          <a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbw84WgnQXDNZamrs76BbgKmPoynvTNT2IZ8WVnlBqL6WrnBQE2bsyY9aqUwAZvUu6OX/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité officielle</a>
-          <p class="demo-note">Nouvel onglet • connexion Google administrateur. Les vraies cartes restent indépendantes ; aucun solde n’est synchronisé avec Pro.</p>
-        </div>
+        <button class="secondary" id="loyaltyBack" onclick="showHome()">‹ Retour</button>
+        <h2 id="loyaltyHeading">Fidélité ♡</h2>
+        <p id="loyaltyStatus" role="status" aria-live="polite"></p>
+        <div class="client-toolbar"><input id="loyaltySearch" aria-label="Rechercher une carte" placeholder="Rechercher une carte"><button class="secondary" id="loyaltyRefresh">Actualiser</button></div>
+        <p id="loyaltyAssociateHint" hidden>Associe une carte existante ou crée celle de cette cliente.</p>
+        <form class="client-block" id="loyaltyCreateForm"><h3>Créer une carte</h3><label for="loyaltyCreateName">Prénom ou nom</label><input id="loyaltyCreateName" required maxlength="60"><button type="submit" class="primary" style="margin-top:10px">Créer la carte</button></form>
+        <div id="loyaltyResults"></div><p id="loyaltyFallback" hidden class="demo-note">La liaison est temporairement indisponible. <a href="https://script.google.com/macros/s/AKfycbw84WgnQXDNZamrs76BbgKmPoynvTNT2IZ8WVnlBqL6WrnBQE2bsyY9aqUwAZvUu6OX/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir exceptionnellement les cartes existantes</a>.</p>
       </section>
       <nav class="bottom-nav" aria-label="Navigation">
 
@@ -1298,7 +1300,7 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button, #agendaNotificationBanner button, #statsPanel button, #statsPanel input, #loyaltyPanel button, #homeContent button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button, #agendaNotificationBanner button, #statsPanel button, #statsPanel input, #loyaltyPanel button, #loyaltyPanel input, #homeContent button').forEach(b => {
         b.disabled = value;
       });
       if (!value) { el('newClientButton').disabled = !listReady; el('newBookingService').disabled = !catalogReady; }
@@ -1890,7 +1892,7 @@
       el('statsResults').replaceChildren();
       el('statsStatus').textContent='';
       el('statsMonth').value='';
-      el('loyaltyPanel').hidden=true;
+      el('loyaltyPanel').hidden=true;clearLoyalty();
     }
     function openExtraPanel(id){
       releasePhotoUrls();clearCatalog();agendaClear();clearExtraPanels();
@@ -1898,10 +1900,87 @@
       el('homeContent').hidden=true;el('clientsPanel').hidden=true;
       el(id).hidden=false;window.scrollTo(0,0);
     }
-    function showLoyalty(){
+    // Native loyalty screen: one source of truth in the existing Beauty Club spreadsheet.
+    let loyaltyCards=[],loyaltyReady=false,loyaltyClient='';
+    const CARD_URL='https://script.google.com/macros/s/AKfycbzcPBSFSoGOjtwMgDS7LsXxLN5-021bScVqsMnmq1ezKE5OCOXrmQXlrNmKrBX_LAaw/exec?carte=';
+    function clearLoyalty(){loyaltyCards=[];loyaltyReady=false;loyaltyClient='';el('loyaltyResults').replaceChildren();el('loyaltyStatus').textContent='';el('loyaltyCreateName').value='';el('loyaltySearch').value='';}
+    async function showLoyalty(clientId=''){
       if(!connected||pending)return;
+      const client=clientId?clients.find(c=>c.id===clientId):null;
       openExtraPanel('loyaltyPanel');
+      loyaltyClient=client?.id||'';
+      el('loyaltyHeading').textContent=client?'Fidélité • '+client.name:'Fidélité ♡';
+      el('loyaltyCreateName').value=client?.name||'';
+      el('loyaltyBack').onclick=async()=>{if(client){await showClients();if(connected)showClient(client.id);}else showHome();};
+      el('loyaltyAssociateHint').hidden=!client;
+      await refreshLoyalty();
     }
+    function assignLoyalty(data){
+      if(!Array.isArray(data.cards))throw Error('Liste de cartes invalide.');
+      loyaltyCards=data.cards.filter(c=>c&&/^[a-f0-9-]{36}$/.test(c.id)&&typeof c.name==='string'&&Number.isInteger(c.visits)&&Number.isInteger(c.rewards));
+      loyaltyReady=true;
+    }
+    async function refreshLoyalty(){
+      if(!connected||pending||view!=='loyalty')return;
+      setPending(true);loyaltyReady=false;el('loyaltyFallback').hidden=true;el('loyaltyCreateForm').hidden=true;el('loyaltyResults').replaceChildren();el('loyaltyStatus').textContent='Chargement des cartes…';
+      try{assignLoyalty(await api('loyaltyList'));el('loyaltyStatus').textContent='';renderLoyalty();}
+      catch(e){if(connected){el('loyaltyStatus').textContent=e.message||'Fidélité indisponible.';el('loyaltyFallback').hidden=false;}}
+      finally{setPending(false);}
+    }
+    function renderLoyalty(){
+      if(!connected||view!=='loyalty'||!loyaltyReady)return;
+      const root=el('loyaltyResults');root.replaceChildren();
+      const q=el('loyaltySearch').value.trim().toLocaleLowerCase('fr');
+      const linked=loyaltyClient?loyaltyCards.find(c=>c.pro_client_id===loyaltyClient):null;
+      el('loyaltyCreateForm').hidden=!!linked;
+      const matches=loyaltyCards.filter(c=>linked?linked.id===c.id:(!loyaltyClient||!c.pro_client_id)&&c.name.toLocaleLowerCase('fr').includes(q));
+      for(const c of matches){
+        const box=catalogNode('article',undefined,'client-block');box.append(catalogNode('h3',c.name));
+        if(loyaltyClient&&!linked){
+          box.append(catalogNode('p','Carte existante • '+c.visits+'/9 tampons • '+c.rewards+' parrainage(s)'));
+          box.append(catalogButton('Associer cette carte',()=>{
+            if(confirm('Associer la carte « '+c.name+' » à cette fiche ? Vérifie qu’il s’agit de la même personne.'))return loyaltyMutate('loyaltyAssociate',{card_id:c.id,client_id:loyaltyClient},'Carte associée ♡');
+          }));root.append(box);continue;
+        }
+        const stamps=catalogNode('div',undefined,'loyalty-stamps');
+        for(let i=1;i<=9;i++){const stamp=catalogNode('span',i<=c.visits?'♡':String(i),i<=c.visits?'filled':'');stamps.append(stamp);}
+        box.append(stamps,catalogNode('p',c.visits+'/9 tampons • '+c.rewards+' réduction(s) parrainage'));
+        if(c.visits>=9)box.append(catalogNode('strong','Récompense de 10 € disponible ♡'));
+        const actions=catalogNode('div',undefined,'client-toolbar');
+        const add=(name,kind,available)=>{if(!available)return;actions.append(catalogButton(name,()=>{
+          if((kind==='loyalty'||kind==='referral')&&!confirm('Utiliser cette récompense pour '+c.name+' ?'))return;
+          return loyaltyMutate('loyaltyAction',{card_id:c.id,kind,visits:c.visits,rewards:c.rewards},'Carte mise à jour ♡');
+        }));};
+        add('+ Tampon','visit',c.visits<9);add('Retirer un tampon','remove',c.visits>0);add('Utiliser les 10 €','loyalty',c.visits>=9);add('Utiliser un parrainage','referral',c.rewards>0&&c.visits<9);
+        actions.append(catalogButton('Copier sa carte',async()=>{
+          const url=CARD_URL+encodeURIComponent(c.id);
+          try{await navigator.clipboard.writeText(url);el('loyaltyStatus').textContent='Lien de la carte copié ♡';}
+          catch{const input=catalogNode('input');input.readOnly=true;input.value=url;box.append(input);input.focus();input.select();}
+        }));box.append(actions);
+        if(c.pro_client_id){
+          box.append(catalogNode('p',c.booking_linked?'Un lien de réservation est associé à cette carte.':'Aucun lien de réservation associé.'));
+          const entry=catalogNode('input');entry.type='url';entry.placeholder='Colle le lien privé de réservation';entry.setAttribute('aria-label','Lien privé de réservation');
+          box.append(entry,catalogButton('Associer le lien de réservation',()=>{if(!entry.value.trim())return;return loyaltyMutate('loyaltyAttachBooking',{card_id:c.id,client_id:c.pro_client_id,url:entry.value.trim()},'Lien de réservation associé ♡');}));
+        }
+        root.append(box);
+      }
+      if(!matches.length)root.append(catalogNode('p',loyaltyClient?'Aucune carte à associer. Tu peux en créer une.':'Aucune carte trouvée.'));
+    }
+    async function loyaltyMutate(action,values,message){
+      if(!connected||pending||view!=='loyalty'||!loyaltyReady)return;
+      setPending(true);loyaltyReady=false;el('loyaltyStatus').textContent='Enregistrement…';
+      try{assignLoyalty(await api(action,values));el('loyaltyStatus').textContent=message;renderLoyalty();}
+      catch(e){if(connected){el('loyaltyStatus').textContent=(e.message||'Opération impossible.')+' Actualise avant une nouvelle modification.';el('loyaltyResults').replaceChildren();}}
+      finally{setPending(false);}
+    }
+    el('loyaltyRefresh').onclick=refreshLoyalty;
+    el('loyaltySearch').oninput=renderLoyalty;
+    el('loyaltyCreateForm').addEventListener('submit',async e=>{
+      e.preventDefault();const name=el('loyaltyCreateName').value.trim();if(!name)return;
+      await loyaltyMutate('loyaltyCreate',{name,client_id:loyaltyClient},'Carte créée ♡');
+      if(loyaltyReady)el('loyaltyCreateName').value='';
+    });
+
     async function showStats(){
       if(!connected||pending)return;
       openExtraPanel('statsPanel');
@@ -2071,7 +2150,7 @@
       d.hidden = false;
       d.innerHTML = `<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div>
         <h2 id="detailName"></h2><p id="detailService"></p>
-        <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><p class="demo-note">La carte n’est pas encore associée à cette fiche. Vérifie l’identité avant toute modification.</p><a class="primary" style="display:inline-block;text-decoration:none;text-align:center" href="https://script.google.com/macros/s/AKfycbw84WgnQXDNZamrs76BbgKmPoynvTNT2IZ8WVnlBqL6WrnBQE2bsyY9aqUwAZvUu6OX/exec?mode=admin" target="_blank" rel="noopener noreferrer">Ouvrir la fidélité officielle</a></div>
+        <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><div id="detailLoyaltySummary" role="status">Chargement de la carte…</div><button class="primary" id="openDetailLoyalty">Gérer sa carte de fidélité</button></div>
         <div class="client-block" id="detailHistoryBlock">
           <h3>Historique des prestations</h3>
           <div class="client-toolbar"><button type="button" class="primary" id="newHistory">+ Nouvelle prestation</button><button type="button" class="secondary" id="refreshHistory">Actualiser</button></div>
@@ -2111,6 +2190,20 @@
       el('backClients').textContent='‹ Liste des clientes';
       el('backClients').onclick = ()=>showClients(clientToolMode);
       el('detailLoyaltyBlock').hidden=clientToolMode!=='clients';
+      el('openDetailLoyalty').onclick=()=>showLoyalty(id);
+      if(clientToolMode==='clients')void (async()=>{
+        try{
+          const data=await api('loyaltyList');
+          if(!connected||view!=='detail'||selected!==id)return;
+          const root=el('detailLoyaltySummary');root.replaceChildren();
+          const card=data.cards.find(x=>x.pro_client_id===id);
+          if(!card){root.textContent='Aucune carte associée à cette fiche.';return;}
+          const stamps=catalogNode('div',undefined,'loyalty-stamps');
+          for(let i=1;i<=9;i++)stamps.append(catalogNode('span',i<=card.visits?'♡':String(i),i<=card.visits?'filled':''));
+          root.append(stamps,catalogNode('p',card.visits+'/9 tampons • '+card.rewards+' réduction(s) parrainage'));
+          if(card.visits>=9)root.append(catalogNode('strong','Récompense de 10 € disponible ♡'));
+        }catch(e){if(connected&&view==='detail'&&selected===id)el('detailLoyaltySummary').textContent='Carte temporairement indisponible.';}
+      })();
       el('detailTechnicalBlock').hidden=clientToolMode==='photos';
       el('detailEditBlock').hidden=clientToolMode!=='clients';
       el('photoSection').hidden=clientToolMode==='technical';
