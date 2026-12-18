@@ -2103,7 +2103,7 @@
           <button type="button" class="primary" id="uploadPhoto">Enregistrer la photo</button>
           <p id="photoStatus" role="status" aria-live="polite"></p>
         </div>
-        <div class="client-block" id="detailEditBlock"><h3>Modifier la fiche</h3><label for="editName">Nom</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche</button></div>`;
+        <div class="client-block" id="detailEditBlock"><h3>Modifier la fiche</h3><label for="editName">Nom</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche</button><div id="deletePlanned" hidden></div></div>`;
       el('detailName').textContent = c.name;
       el('detailService').textContent = c.service;
       el('editName').value = c.name;
@@ -2293,19 +2293,39 @@
       }
       el('saveNotes').onclick=()=>save('notes');
       el('saveClient').onclick=()=>save('edit');
+      async function showPlannedForDeletion(){
+        const result=await api('listClientPlanned',{client_id:id});
+        if(!Array.isArray(result.appointments))throw Error('Rendez-vous indisponibles.');
+        const root=el('deletePlanned');root.replaceChildren();root.hidden=!result.appointments.length;
+        if(!result.appointments.length)return false;
+        root.append(catalogNode('p','Cette fiche a encore des rendez-vous prévus. Annule-les ici uniquement si nécessaire, ou termine-les depuis ton agenda.'));
+        for(const ap of result.appointments){
+          const row=catalogNode('div',undefined,'client-block');
+          const when=new Intl.DateTimeFormat('fr-BE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Brussels'}).format(new Date(ap.start_at));
+          row.append(catalogNode('strong',when),catalogNode('p',ap.service),catalogButton('Annuler ce rendez-vous',async()=>{
+            if(pending||selected!==id||!confirm('Annuler ce rendez-vous de '+c.name+' le '+when+' ?'))return;
+            setPending(true);
+            try{await api('cancelAppointment',{id:ap.id,confirm:'yes'});await showPlannedForDeletion();el('editStatus').textContent='Rendez-vous annulé. Tu peux réessayer la suppression.';}
+            catch(e){if(connected)el('editStatus').textContent=e.message||'Annulation impossible.';}
+            finally{setPending(false);}
+          }));root.append(row);
+        }
+        return true;
+      }
       el('deleteClient').onclick=async()=>{
         if(pending)return;
-        if(!driveReady()){el('editStatus').textContent='Connecte Google Drive avant de supprimer une fiche.';return;}
-        if(!confirm('Supprimer définitivement la fiche de '+c.name+' et son historique de prestations ?'))return;
-        setPending(true);
-        let deleted=false;
-        try{
-          await driveApi('deleteClient',{id,confirm:'yes'});
-          releasePhotoUrls();
-          deleted=true;
-        }catch(e){if(connected)el('editStatus').textContent=e.message||'Suppression impossible.';}
+        setPending(true);let blocked=true;
+        try{blocked=await showPlannedForDeletion();if(blocked)el('editStatus').textContent='Rendez-vous à traiter avant la suppression.';}
+        catch(e){if(connected)el('editStatus').textContent=e.message||'Vérification impossible.';}
         finally{setPending(false);}
-        if(deleted&&connected)showClients();
+        if(blocked||!connected||selected!==id)return;
+        if(!driveReady()){el('editStatus').textContent='Connecte Google Drive avant de supprimer définitivement la fiche, pour vérifier les photos associées.';return;}
+        if(!confirm('Supprimer définitivement la fiche de '+c.name+' et son historique ? Sa carte de fidélité reste indépendante.'))return;
+        setPending(true);let deleted=false;
+        try{await driveApi('deleteClient',{id,confirm:'yes'});clients=clients.filter(x=>x.id!==id);releasePhotoUrls();deleted=true;}
+        catch(e){if(connected){el('editStatus').textContent=e.message||'Suppression impossible.';try{await showPlannedForDeletion();}catch{}}}
+        finally{setPending(false);}
+        if(deleted&&connected){await showClients();if(connected)el('clientListStatus').textContent='Fiche supprimée ♡';}
       };
       let currentPhotoPrestation='';
       let photoList=[];
