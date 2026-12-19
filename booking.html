@@ -165,6 +165,39 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
 #monthActions button{font-size:14px}
 #birthStatus:empty{display:none}
 @media(prefers-reduced-motion:no-preference){#newsLetter[open]{animation:revealClub .2s ease-out}}
+/* Catalogue */
+html:has(#beautyPicker[open]){overflow:hidden}
+#beautyPicker{width:min(94vw,480px);max-width:94vw;max-height:88vh;max-height:88dvh;margin:auto;padding:0;border:1px solid #fff;border-radius:26px;background:linear-gradient(#f9e9ee,var(--paper) 155px);color:var(--ink);box-shadow:0 18px 70px #48233542;overflow:hidden}
+#beautyPicker:not([open]){display:none}
+#beautyPicker[open]{display:flex;flex-direction:column}
+#beautyPicker::backdrop{background:#36162580;backdrop-filter:blur(4px)}
+.pickerTop{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 16px 14px 22px}
+.pickerTop small{display:block;letter-spacing:1.75px;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--rose)}
+#pickerHeading{margin:4px 0 0;color:#713c53;overflow-wrap:anywhere}
+#pickerClose{border-radius:50%;background:#fffc;border:1px solid #e8ced8;color:var(--rose);font:28px/1 system-ui;padding:0;flex:0 0 44px;min-height:44px}
+#pickerCategories{display:flex;gap:5px;border-radius:18px;background:#f1dfe5;margin:0 16px 8px;padding:4px;overflow:auto;flex:none}
+#pickerCategories button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 13px;background:none;color:var(--muted);font-size:15px}
+#pickerCategories [aria-pressed=true]{color:white;background:var(--rose);box-shadow:0 2px 6px #55203322}
+#pickerCategories svg{width:23px;height:23px}
+#pickerRows{overflow-y:auto;overscroll-behavior:contain;padding:5px 14px 16px;scroll-padding-block:6px;scrollbar-color:#d6aebb transparent;scrollbar-width:thin}
+.beautyChoice,#extras label.extraCheck{width:100%;display:flex;align-items:center;gap:12px;text-align:left;line-height:1.35;color:var(--ink);padding:13px 14px;background:white;border-radius:15px;border:1px solid var(--line);font-size:15px;font-weight:550;min-height:52px}
+#extras label.extraCheck{margin-top:10px;cursor:pointer}
+#extras .extraCheck input{margin:0}
+.beautyInfo{display:grid;min-width:0;gap:4px;flex:1;overflow-wrap:anywhere;text-wrap:pretty}
+.beautyTime{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.3;font-weight:450;color:var(--muted);white-space:nowrap}
+.beautyTime svg{width:15px;height:15px;color:var(--rose)}
+.beautyPrice{white-space:nowrap;color:#7a4059;font-weight:700;font-variant-numeric:tabular-nums}
+button.beautyChoice:after{content:'';flex:none;width:7px;height:7px;border:solid var(--rose);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 4px 1px}
+#pickerRows .beautyChoice{background:none;border-color:transparent;border-bottom-color:#eedce2;border-radius:0;padding:14px 9px;min-height:58px}
+#pickerRows .beautyChoice:last-child{border-bottom-color:transparent}
+#pickerRows .beautyChoice:after{width:19px;height:19px;margin:0;border:1.5px solid #bf99a9;border-radius:50%;transform:none}
+#pickerRows [aria-pressed=true].beautyChoice,#extras .extraCheck:has(:checked){background:#f8e9ef;border:1px solid #b9869b;border-radius:15px}
+#pickerRows .beautyChoice[aria-pressed=true]:after{background:var(--rose) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3 3 7-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat;border-color:var(--rose)}
+#beautyPicker button:focus-visible{outline-offset:-2px;border-radius:13px}
+@media(hover:hover){#pickerRows .beautyChoice:hover{background:#fbecf1;border-radius:15px}}
+@media(max-width:370px){.beautyChoice,#extras label.extraCheck{font-size:14px;gap:8px;padding:11px 9px}#pickerRows{padding-inline:8px}}
+@media(max-height:460px){.pickerTop{padding:7px 14px}.pickerTop small{display:none}#pickerHeading{font-size:22px}#pickerCategories{margin-bottom:0}#beautyPicker{max-height:96vh;max-height:96dvh}}
+@media(prefers-reduced-motion:no-preference){#beautyPicker[open]{animation:revealClub .18s ease-out}}
 </style>
 </head>
 <body>
@@ -175,6 +208,14 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
  <small>Les nouveautés de Laura</small>
  <h2 class="letterTitle" id="newsTitle"></h2>
  <p class="letterBody" id="newsBody"></p><span class="letterEnd">À très vite, Laura ♡</span>
+</dialog>
+<dialog id="beautyPicker" aria-labelledby="pickerHeading">
+ <div class="pickerTop">
+  <div><small>Laura Beauty Club</small><h2 id="pickerHeading"></h2></div>
+  <button type="button" id="pickerClose" aria-label="Fermer sans modifier" autofocus>×</button>
+ </div>
+ <div id="pickerCategories" role="group" aria-label="Catégories"></div>
+ <div id="pickerRows" role="group" aria-label="Choix disponibles"></div>
 </dialog>
 <main>
 <header><div class="monogram"><span>LB</span></div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
@@ -195,7 +236,9 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
 <section id="reservation" hidden>
 <h2>Prendre rendez-vous ♡</h2>
 <p>Choisis ta prestation, puis un créneau qui te convient.</p>
-<label for="service">Ma prestation</label><select id="service"></select>
+<label id="serviceLabel" for="service">Ma prestation</label>
+<select id="service"></select>
+<button id="serviceChoice" type="button" aria-labelledby="serviceLabel serviceChoice" hidden></button>
 <div id="extras"></div>
 <p id="quote" aria-live="polite"></p>
 <label for="day">À partir du</label><input id="day" type="date">
@@ -274,7 +317,7 @@ function midnight(day){
 }
 function addDays(day,n){const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 const money=n=>new Intl.NumberFormat('fr-BE',{style:'currency',currency:'EUR'}).format(n/100);
-const duration=n=>Math.floor(n/60)?Math.floor(n/60)+' h'+(n%60?' '+n%60:''):n+' min';
+const duration=n=>Math.floor(n/60)?Math.floor(n/60)+' h'+(n%60?' '+String(n%60).padStart(2,'0'):''):n+' min';
 const dateTime=n=>new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(n));
 function msg(s){$('status').textContent=s;}
 function showResult(s){msg(s);$('status').scrollIntoView?.({block:'center',behavior:'auto'});}
@@ -351,6 +394,7 @@ function lockPrivateView(message,clearSaved=true){
  clearClubInfo();$('clubSplash').hidden=true;
  $('clubWelcome').hidden=true;$('nextVisit').hidden=true;$('nextVisit').replaceChildren();$('clubHello').textContent='';
  sessionEpoch++;accessLost=true;if(clearSaved)forgetToken();clearPrivateHash();token='';services=[];extras=[];clearSlots();
+ resetPicker();$('serviceChoice').replaceChildren();$('serviceChoice').onclick=null;
  for(const id of ['service','extras','mine','loyaltyContent'])$(id).replaceChildren();
  for(const id of ['quote','selection','installStatus','clubPushStatus'])$(id).textContent='';
  clearGallery();for(const id of ['accountPanel','poses','installShortcut','reservation','minePanel','clubNav','clubPush','loyaltyPanel','installPanel','logout'])$(id).hidden=true;
@@ -365,6 +409,81 @@ async function call(action,values={}){
  if(response.status===401||response.status===403)lockPrivateView(d.message||'Ce lien est invalide ou expiré. Contacte Laura.');
  if(!response.ok||d.status!=='ok')throw Error(d.message||'La réservation est temporairement indisponible.');
  return d;
+}
+// Les listes natives restent disponibles sur les navigateurs sans dialog.
+const picker=$('beautyPicker');
+$('pickerClose').onclick=()=>picker.close();
+function resetPicker(){
+ if(picker.open)picker.close();
+ $('pickerHeading').textContent='';
+ $('pickerCategories').replaceChildren();$('pickerRows').replaceChildren();
+}
+function beautyIcon(path){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ line.setAttribute('d',path);line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');
+ line.setAttribute('stroke-width','1.65');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');
+ svg.append(line);return svg;
+}
+function beautyDetails(node,item,extra){
+ const info=el('span');info.className='beautyInfo';info.append(el('span',item.name));
+ const prefix=extra?'+':'';
+ if(Number(item.duration_minutes)>0){
+  const time=el('span');time.className='beautyTime';
+  time.append(beautyIcon('M12 3a9 9 0 1 0 .01 0 M12 7v5l4 2'),prefix+duration(item.duration_minutes));info.append(time);
+ }
+ node.append(info);
+ if(item.price_cents!=null){
+  const cents=Number(item.price_cents);
+  const price=el('span',prefix+(cents%100?money(cents):cents/100+' €'));
+  price.className='beautyPrice';node.append(price);
+ }
+}
+function setupChoice(button,select,items,title,extra=false){
+ if(typeof picker.showModal!=='function')return;
+ const empty={id:'',name:extra?'Aucun supplément':'Choisis une prestation'};
+ const options=extra?[empty,...items]:items;
+ function refresh(){
+  button.replaceChildren();beautyDetails(button,items.find(i=>i.id===select.value)||empty,extra);
+ }
+ button.type='button';button.className='beautyChoice';button.setAttribute('aria-haspopup','dialog');
+ select.hidden=true;button.hidden=false;refresh();
+ button.onclick=()=>{
+  if(locked||picker.open)return;
+  resetPicker();$('pickerHeading').textContent=title;
+  const tabs=$('pickerCategories'),rows=$('pickerRows');
+  const category=i=>extra?title:(i.category||'Prestations');
+  const groups=[...new Set(options.map(category))],filters=new Map();
+  tabs.hidden=groups.length<2;
+  function show(group){
+   for(const [name,tab] of filters)tab.setAttribute('aria-pressed',String(name===group));
+   rows.replaceChildren();let current=null;
+   if(!options.length)rows.append(el('p','Aucune prestation disponible pour le moment.'));
+   for(const item of options.filter(i=>category(i)===group)){
+    const row=el('button');row.type='button';row.className='beautyChoice';
+    row.setAttribute('aria-pressed',String(item.id===select.value));
+    if(item.id===select.value)current=row;
+    beautyDetails(row,item,extra);
+    row.onclick=()=>{
+     if(locked||!picker.open)return;
+     picker.close();
+     if(select.value===item.id)return;
+     select.value=item.id;refresh();select.onchange();
+    };
+    rows.append(row);
+   }
+   rows.scrollTop=0;
+   if(current)current.scrollIntoView({block:'nearest'});
+  }
+  if(groups.length>1)for(const group of groups){
+   const tab=el('button');tab.type='button';tab.setAttribute('aria-controls','pickerRows');
+   if(/^cils?$/i.test(group))tab.append(beautyIcon('M2 8q10 10 20 0 M5 11l-2 3 M9 13l-1 3.5 M15 13l1 3.5 M19 11l2 3'));
+   if(/^ongles?$/i.test(group))tab.append(beautyIcon('M8 10h8l2 3v6q0 2-2 2H8q-2 0-2-2v-6l2-3Z M10 10V3h4v7 M9 14v4 M19 3v5 M16.5 5.5h5'));
+   tab.append(group);tab.onclick=()=>show(group);filters.set(group,tab);tabs.append(tab);
+  }
+  const picked=options.find(i=>i.id===select.value);
+  picker.showModal();show(picked?category(picked):groups[0]);
+ };
 }
 function choices(){const root=$('extras');return [...root.querySelectorAll('input:checked'),...root.querySelectorAll('select')].map(e=>e.value).filter(Boolean);}
 function calculate(){
@@ -381,9 +500,10 @@ function renderExtras(){
   if(x.group_name){if(!groups.has(x.group_name))groups.set(x.group_name,[]);groups.get(x.group_name).push(x);continue;}
   const label=el('label'),box=el('input');box.type='checkbox';box.value=x.id;
   box.onchange=()=>{clearSlots();calculate();};
-  label.append(box,document.createTextNode(x.name+' (+'+duration(x.duration_minutes)+', +'+money(x.price_cents)+')'));
+  label.className='extraCheck';label.append(box);beautyDetails(label,x,true);
   $('extras').append(label);
  }
+ let groupIndex=0;
  for(const [group,items] of groups){
   const label=el('label',group.charAt(0).toUpperCase()+group.slice(1));label.className='extra-group';
   const select=el('select');select.setAttribute('aria-label',group);
@@ -391,7 +511,13 @@ function renderExtras(){
   for(const x of items.sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}))){
    const option=el('option',x.name+' (+'+duration(x.duration_minutes)+', +'+money(x.price_cents)+')');option.value=x.id;select.append(option);
   }
-  select.onchange=()=>{clearSlots();calculate();};$('extras').append(label,select);
+  select.onchange=()=>{clearSlots();calculate();};
+  const trigger=el('button');trigger.hidden=true;trigger.id='extraChoice'+(++groupIndex);
+  label.id=trigger.id+'Label';select.id=trigger.id+'Select';
+  trigger.setAttribute('aria-labelledby',label.id+' '+trigger.id);
+  setupChoice(trigger,select,items,label.textContent,true);
+  label.htmlFor=select.hidden?trigger.id:select.id;
+  $('extras').append(label,select,trigger);
  }
  calculate();
 }
@@ -680,6 +806,8 @@ $('openPrivateLink').onclick=()=>{
   if(cancellationEnabled)$('cancelPolicy').textContent='Annulation gratuite en ligne au moins 24 h avant. En dessous de 24 h, contacte Laura : rendez-vous de remplacement la semaine suivante selon les disponibilités, avec un supplément de 5 €. Pour modifier, contacte Laura.';
   const placeholder=el('option','Choisis une prestation');placeholder.value='';$('service').append(placeholder);
   for(const category of [...new Set(services.map(s=>s.category||'Prestations'))]){const group=el('optgroup');group.label=category;for(const s of services.filter(s=>(s.category||'Prestations')===category)){const o=el('option',s.name+' • '+money(s.price_cents)+' • '+duration(s.duration_minutes));o.value=s.id;group.append(o);}$('service').append(group);}
+  setupChoice($('serviceChoice'),$('service'),services,'Ma prestation');
+  if($('service').hidden)$('serviceLabel').htmlFor='serviceChoice';
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
   $('clubNav').hidden=false;
   clubScreen('navReserve',true);$('clubSplash').hidden=true;void refreshClubInfo(true);
