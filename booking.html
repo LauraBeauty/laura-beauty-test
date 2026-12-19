@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#946074">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -80,6 +80,30 @@ small,footer,.hint{font-size:13px;line-height:1.5;color:var(--muted)}
 footer{text-align:center;margin:25px 0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+#clubNav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,660px);background:#fffaf9;box-shadow:0 -4px 24px #63334814;z-index:10;border-radius:22px 22px 0 0;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;margin:0;padding:9px 5px calc(9px + env(safe-area-inset-bottom))}
+#clubNav button{display:grid;place-items:center;gap:4px;padding:8px 0;font-size:clamp(11px,3vw,13px);background:none;color:var(--muted);font-weight:500}
+#clubNav button[aria-current]{background:#f4e3e8;color:#75364f;font-weight:700}
+#clubNav svg{width:24px;height:24px}
+#installShortcut{margin:0 auto 10px;display:block;font-size:14px;background:#fff9;color:var(--rose);padding:9px 17px}
+#poseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#poseGrid button{border:1px solid var(--line);padding:0;color:var(--ink);background:white;overflow:hidden;font-size:13px}
+#poseGrid span{display:block;padding:9px 3px}
+#poseGrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+#morePoses{margin:16px auto 0;display:block}
+#poseViewer{border:0;border-radius:22px;padding:12px;width:min(94vw,650px);background:var(--paper);color:var(--ink)}
+#poseViewer::backdrop{background:#251219bb}
+#fullPose{width:100%;max-height:70dvh;object-fit:contain;border-radius:15px}
+#poseViewer div{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.slot.preferred,.prefLegend{background:#d6eee7;color:#18554b;border:1px solid #7eafa1;font-weight:700}
+.slot.preferred.selected{color:white;background:#236859}
+.prefLegend{display:inline-block;padding:6px 12px;border-radius:12px;font-size:13px}
+#day{max-width:100%;min-width:0;display:block;appearance:none}
+body:has(#clubNav:not([hidden])) header{display:grid;text-align:left;align-items:center;grid-template-columns:auto 1fr;gap:1px 14px;margin:5px 0 20px}
+body:has(#clubNav:not([hidden])) .monogram{width:56px;height:56px;font-size:27px;border-radius:16px;grid-row:span 2}
+body:has(#clubNav:not([hidden])) .monogram span{width:42px;height:42px}
+body:has(#clubNav:not([hidden])) header :is(h1,p){margin:0}
+body:has(#clubNav:not([hidden])) h1{font-size:clamp(23px,6.6vw,32px)}
 </style>
 </head>
 <body>
@@ -87,10 +111,12 @@ footer{text-align:center;margin:25px 0}
 <header><div class="monogram"><span>LB</span></div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
 <p id="status" role="status" aria-live="polite">Connexion…</p>
 <section id="privateEntry" hidden><h2>Mon invitation</h2><p>Colle le lien privé que Laura t’a envoyé. Sur ton appareil personnel, ta connexion sera mémorisée : tu n’auras plus à le rechercher à chaque ouverture.</p><label for="privateLink">Lien privé</label><input id="privateLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><p><button id="openPrivateLink" type="button">Ouvrir mon espace</button></p></section>
-<nav id="clubNav" hidden aria-label="Mon espace"><button type="button" class="secondary" id="navReserve">Réserver</button><button type="button" class="secondary" id="navMine">Mes rendez-vous</button><button type="button" class="secondary" id="navLoyalty">Ma fidélité</button></nav>
-<section id="installPanel" hidden><h2>Installer Beauty Club ♡</h2><p>Retrouve tes rendez-vous et ta carte de fidélité directement sur ton écran d’accueil.</p>
-<button type="button" id="installApp">Installer sur mon téléphone</button>
-<div id="installHelp" hidden><p><strong>Sur iPhone (Safari)</strong></p><ol class="installSteps"><li>Appuie sur le bouton de partage de Safari.</li><li>Choisis « Sur l’écran d’accueil » et active « Ouvrir comme app web » si proposé.</li><li>Appuie sur Ajouter, puis ouvre l’icône Beauty Club.</li></ol><p><strong>Sur Android (Chrome)</strong></p><p class="hint">Menu ⋮ → Installer l’application ou Ajouter à l’écran d’accueil. Si tu es dans Instagram ou Messenger, ouvre d’abord le lien dans Safari ou Chrome.</p><p class="hint">Si ton téléphone demande ton invitation au premier lancement de l’icône, copie-la ici et colle-la une seule fois dans l’application installée.</p><button class="secondary" type="button" id="copyInstallLink">Copier mon lien privé</button><p id="installStatus" role="status"></p></div></section>
+<nav id="clubNav" hidden aria-label="Mon espace"><button type="button" id="navReserve"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M12 13v5 M9.5 15.5h5"/></svg>Réserver</button><button type="button" id="navMine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 .01 0 M12 7v5l4 2"/></svg>Mes RDV</button><button type="button" id="navPoses"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 7a1 1 0 1 0 .01 0"/></svg>Mes poses</button><button type="button" id="navLoyalty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21S2 15 2 8a5.4 5.4 0 0 1 10-2 5.4 5.4 0 0 1 10 2c0 7-10 13-10 13Z"/></svg>Fidélité</button><button type="button" id="navAccount"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4 4 0 1 0 .01 0 M4 21a8 7 0 0 1 16 0"/></svg>Compte</button></nav>
+<section id="poses" hidden><div class="panel-heading"><h2>Mes poses ♡</h2><button class="secondary" id="refreshPoses">Actualiser</button></div>
+<p class="hint">Ton album privé d’ongles, de la dernière pose à la première.</p>
+<p id="poseStatus" role="status"></p><div id="poseGrid"></div><button class="secondary" id="morePoses" hidden>Voir les précédentes</button>
+<dialog id="poseViewer" aria-label="Ma pose en détail"><img id="fullPose" alt=""><div><strong id="poseDate"></strong><button id="closePose">Fermer</button></div></dialog></section>
+<button id="installShortcut" hidden>Installer Beauty Club sur mon téléphone</button>
 <section id="reservation" hidden>
 <h2>Prendre rendez-vous ♡</h2>
 <p>Choisis ta prestation, puis un créneau qui te convient.</p>
@@ -107,9 +133,12 @@ footer{text-align:center;margin:25px 0}
 </section>
 <section id="minePanel" hidden><div class="panel-heading"><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button></div><div id="mine" aria-live="polite"></div><p id="cancelPolicy" class="hint">Pour annuler ou modifier un rendez-vous, contacte Laura.</p></section>
 <section id="loyaltyPanel" hidden><div class="panel-heading"><h2>Ma fidélité ♡</h2><button class="secondary" id="refreshLoyalty" type="button">Actualiser</button></div><div id="loyaltyContent" aria-live="polite"></div></section>
+<div id="accountPanel" hidden><section id="installPanel" hidden><h2>Installer Beauty Club ♡</h2><p>Retrouve tes rendez-vous et ta carte de fidélité directement sur ton écran d’accueil.</p>
+<button type="button" id="installApp">Installer sur mon téléphone</button>
+<div id="installHelp" hidden><p><strong>Sur iPhone (Safari)</strong></p><ol class="installSteps"><li>Appuie sur le bouton de partage de Safari.</li><li>Choisis « Sur l’écran d’accueil » et active « Ouvrir comme app web » si proposé.</li><li>Appuie sur Ajouter, puis ouvre l’icône Beauty Club.</li></ol><p><strong>Sur Android (Chrome)</strong></p><p class="hint">Menu ⋮ → Installer l’application ou Ajouter à l’écran d’accueil. Si tu es dans Instagram ou Messenger, ouvre d’abord le lien dans Safari ou Chrome.</p><p class="hint">Si ton téléphone demande ton invitation au premier lancement de l’icône, copie-la ici et colle-la une seule fois dans l’application installée.</p><button class="secondary" type="button" id="copyInstallLink">Copier mon lien privé</button><p id="installStatus" role="status"></p></div></section>
 <section id="clubPush" hidden><h2>Mes rappels ♡</h2><p id="clubPushStatus" role="status" aria-live="polite"></p><button id="clubPushEnable" type="button" hidden>Activer mes rappels</button><button id="clubPushDisable" type="button" class="secondary" hidden>Désactiver mes rappels</button><p class="hint">Aucune information personnelle sur l’écran verrouillé. Les notifications ne sont pas garanties si ton appareil est indisponible.</p></section>
 <button type="button" class="secondary" id="logout" hidden>Se déconnecter de cet appareil</button>
-<footer>Laura Beauty Club</footer>
+</div><footer>Laura Beauty Club</footer>
 </main>
 <script>
 'use strict';
@@ -136,7 +165,7 @@ function registerClub(){if(typeof navigator==='undefined'||!navigator.serviceWor
 }
 if(typeof window!=='undefined'){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
- window.addEventListener('appinstalled',()=>{$('installPanel').hidden=true;installPrompt=null;});
+ window.addEventListener('appinstalled',()=>{$('installPanel').hidden=true;$('installShortcut').hidden=true;installPrompt=null;});
  window.addEventListener('storage',e=>{if(e.key===SESSION_KEY&&token&&e.newValue!==token)lockPrivateView('La connexion a changé. Ouvre ton invitation personnelle.',false);});
 }
 $('installApp').onclick=async()=>{
@@ -173,7 +202,7 @@ function lockPrivateView(message,clearSaved=true){
  sessionEpoch++;accessLost=true;if(clearSaved)forgetToken();clearPrivateHash();token='';services=[];extras=[];clearSlots();
  for(const id of ['service','extras','mine','loyaltyContent'])$(id).replaceChildren();
  for(const id of ['quote','selection','installStatus','clubPushStatus'])$(id).textContent='';
- for(const id of ['reservation','minePanel','clubNav','clubPush','loyaltyPanel','installPanel','logout'])$(id).hidden=true;
+ clearGallery();for(const id of ['accountPanel','poses','installShortcut','reservation','minePanel','clubNav','clubPush','loyaltyPanel','installPanel','logout'])$(id).hidden=true;
  $('privateEntry').hidden=false;msg(message);busy(true);
 }
 async function call(action,values={}){
@@ -224,6 +253,10 @@ async function loadSlots(){
   const data=await call('publicBookingSlots',{service_id:$('service').value,extra_ids:JSON.stringify(choices()),from:midnight(day),to:midnight(addDays(day,7))});
   quoted={duration:data.duration_minutes,price:data.price_cents};
   $('quote').textContent=duration(quoted.duration)+' • '+money(quoted.price);
+  const preferred=new Set(data.preferred||[]);
+  if(data.slots.some(stamp=>preferred.has(stamp))){
+   const legend=el('p','* Heure préférée par Laura');legend.className='prefLegend';$('slots').append(legend);
+  }
   let group='',row=null;
   for(const stamp of data.slots){
    const date=local(stamp).slice(0,10);
@@ -233,6 +266,7 @@ async function loadSlots(){
     row=el('div');row.className='slots';$('slots').append(row);
    }
    const b=el('button',local(stamp).slice(11));b.type='button';b.className='slot';b.setAttribute('aria-pressed','false');
+   if(preferred.has(stamp)){b.classList.add('preferred');b.setAttribute('aria-label',b.textContent+', heure préférée par Laura');b.textContent+=' *';}
    b.onclick=()=>{if(locked)return;selected=stamp;document.querySelectorAll('.slot').forEach(n=>{n.classList.toggle('selected',n===b);n.setAttribute('aria-pressed',String(n===b));});$('selection').textContent=dateTime(stamp)+' • '+duration(quoted.duration)+' • '+money(quoted.price);$('confirmBox').hidden=false;};
    row.append(b);
   }
@@ -284,9 +318,57 @@ $('day').onchange=()=>{clearSlots();updateWeekButtons();};
 async function shiftWeek(delta){if(locked||!$('day').value)return;const next=addDays($('day').value,delta);$('day').value=next<$('day').min?$('day').min:next;clearSlots();updateWeekButtons();if($('service').value)await loadSlots();}
 $('prevWeek').onclick=()=>shiftWeek(-7);
 $('nextWeek').onclick=()=>shiftWeek(7);
-$('navReserve').onclick=()=>$('reservation').scrollIntoView();
-$('navMine').onclick=()=>$('minePanel').scrollIntoView();
-$('navLoyalty').onclick=()=>{$('loyaltyPanel').scrollIntoView();void loadLoyalty();};
+let galleryEpoch=0, galleryOffset=0, fetchingPhotos=false;
+function clearGallery(){
+ ++galleryEpoch; galleryOffset=0;fetchingPhotos=false;
+ $('poseViewer').close?.();$('fullPose').removeAttribute('src');$('poseGrid').replaceChildren();$('poseStatus').textContent='';$('morePoses').hidden=true;
+}
+async function loadPoses(reset=false){
+ if(accessLost||$('poses').hidden)return;
+ if(reset)clearGallery();
+ if(fetchingPhotos)return;
+ fetchingPhotos=true;
+ const epoch=galleryEpoch;
+ $('morePoses').hidden=true;$('poseStatus').textContent='Chargement des poses…';
+ try{
+  const d=await call('publicNailGallery',{offset:String(galleryOffset)});
+  if(epoch!==galleryEpoch||accessLost)return;
+  for(const p of d.photos){
+   const date=new Intl.DateTimeFormat('fr-BE',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date(p.day));
+   const b=el('button'),image=el('img');b.type='button';
+   image.alt='Pose du '+date;image.src='data:image/jpeg;base64,'+p.image;
+   b.append(image,el('span',date));
+   b.onclick=()=>{$('fullPose').src=image.src;$('fullPose').alt=image.alt;$('poseDate').textContent=date;$('poseViewer').showModal();};
+   $('poseGrid').append(b);
+  }
+  galleryOffset+=d.photos.length;
+  $('morePoses').hidden=!d.more;
+  $('poseStatus').textContent=galleryOffset?'':'Tes photos apparaîtront ici dès que Laura partagera une pose avec toi.';
+ }catch(e){if(epoch===galleryEpoch&&!accessLost)$('poseStatus').textContent='Impossible de charger tes photos. Appuie sur Actualiser.';}
+ finally{if(epoch===galleryEpoch)fetchingPhotos=false;}
+}
+$('morePoses').onclick=()=>loadPoses();
+$('refreshPoses').onclick=()=>loadPoses(true);
+$('closePose').onclick=()=>$('poseViewer').close();
+$('poseViewer').onclose=()=>$('fullPose').removeAttribute('src');
+const pagesClub={navReserve:'reservation',navMine:'minePanel',navPoses:'poses',navLoyalty:'loyaltyPanel',navAccount:'accountPanel'};
+function clubScreen(key,initial=false){
+ if(accessLost||!validToken(token))return;
+ for(const [id,panel] of Object.entries(pagesClub)){
+  $(panel).hidden=key!==id;
+  if(key===id)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
+ }
+ $('installShortcut').hidden=key!=='navReserve'||$('installPanel').hidden;
+ if(key==='navPoses')void loadPoses(true);else clearGallery();
+ if(!initial){
+  msg('');
+  if(key==='navLoyalty')void loadLoyalty();
+  if(key==='navMine')void loadMine().catch(e=>{if(!accessLost)msg(e.message);});
+ }
+ window.scrollTo?.({top:0,behavior:'instant'});
+}
+for(const k of Object.keys(pagesClub))$(k).onclick=()=>clubScreen(k);
+$('installShortcut').onclick=()=>{clubScreen('navAccount');$('installApp').click();};
 function renderReferral(box,code,rewards,visits){
  box.append(el('h3','Mon parrainage'),el('strong',rewards===0?'Aucune réduction disponible':rewards===1?'1 réduction de 30 % disponible':rewards+' réductions de 30 % disponibles'));
  box.append(el('p','Partage ton lien avec une amie. Dès qu’elle s’inscrit avec ton code et effectue sa première prestation payante, tu gagnes 30 % sur une prochaine prestation d’ongles ou de cils.'));
@@ -340,8 +422,11 @@ $('logout').onclick=async()=>{
  try{const sub=await reg?.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch{}
 };
 if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='visible'&&!accessLost&&!locked&&validToken(token)&&!$('loyaltyPanel').hidden){
-  void loadLoyalty();void loadMine().catch(()=>{});
+ if($('poses').hidden===false){
+  if(document.visibilityState==='visible'&&!accessLost)void loadPoses(true);else clearGallery();
+ }
+ if(document.visibilityState==='visible'&&!accessLost&&!locked&&validToken(token)&&(!$('loyaltyPanel').hidden||!$('minePanel').hidden)){
+  if(!$('loyaltyPanel').hidden)void loadLoyalty();else void loadMine().catch(()=>{});
  }
 });
 // Aucun abonnement automatique. L'autorisation est uniquement demandée au clic.
@@ -417,10 +502,10 @@ $('openPrivateLink').onclick=()=>{
   const placeholder=el('option','Choisis une prestation');placeholder.value='';$('service').append(placeholder);
   for(const category of [...new Set(services.map(s=>s.category||'Prestations'))]){const group=el('optgroup');group.label=category;for(const s of services.filter(s=>(s.category||'Prestations')===category)){const o=el('option',s.name+' • '+money(s.price_cents)+' • '+duration(s.duration_minutes));o.value=s.id;group.append(o);}$('service').append(group);}
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
-  $('reservation').hidden=false;$('minePanel').hidden=false;$('clubNav').hidden=false;
-  $('loyaltyPanel').hidden=false;
+  $('clubNav').hidden=false;
+  clubScreen('navReserve',true);
   await loadMine();if(!accessLost)msg(remembered?'':'Ce navigateur ne permet pas de mémoriser ta connexion.');
-  if(!accessLost)void loadLoyalty();
+
   if(d.client_push_available===true&&!accessLost)await loadClubPush();
  }catch(e){msg(e.message);}
  finally{busy(false);}
