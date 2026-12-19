@@ -104,6 +104,35 @@ body:has(#clubNav:not([hidden])) .monogram{width:56px;height:56px;font-size:27px
 body:has(#clubNav:not([hidden])) .monogram span{width:42px;height:42px}
 body:has(#clubNav:not([hidden])) header :is(h1,p){margin:0}
 body:has(#clubNav:not([hidden])) h1{font-size:clamp(23px,6.6vw,32px)}
+#clubWelcome{margin:22px 0 16px;overflow-wrap:anywhere}
+#clubHello{font-size:clamp(27px,7vw,34px);color:#713c53;margin:0 0 12px}
+#nextVisit,.memberCard{color:#fffbf6;background:radial-gradient(ellipse at 98% 0%,#a0647e 0%,transparent 60%),linear-gradient(125deg,#64354b,#864961);border:1px solid #fff9;border-radius:22px;box-shadow:0 8px 20px #57283c1a;position:relative;overflow:hidden;isolation:isolate}
+#nextVisit:before,.memberCard:before{content:'';position:absolute;z-index:-1;right:-72px;top:-85px;width:180px;height:180px;border:1px solid #ffdeb64d;box-shadow:0 0 0 13px #753e540d,0 0 0 14px #ffdeb638,0 0 0 29px #753e540d,0 0 0 30px #ffdeb625;border-radius:50%}
+#nextVisit{width:100%;display:grid;grid-template-columns:1fr 16px;gap:6px 12px;padding:17px 19px;text-align:left;font-weight:400}
+#nextVisit small,.memberLabel{color:#ffebdb;font:600 11px/1.5 system-ui;letter-spacing:1.55px;text-transform:uppercase}
+#nextVisit strong{font:400 clamp(18px,5vw,23px)/1.22 Georgia}
+#nextVisit span{font-size:14px;line-height:1.45}
+#nextVisit:after{content:'›';font:30px Georgia;grid-column:2;grid-row:1/4;align-self:center}
+#nextVisit>*{grid-column:1;overflow-wrap:anywhere}
+.memberCard{padding:clamp(14px,4.2vw,24px);margin:18px 0 20px}
+.memberTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.memberTop strong{display:block;font:normal 23px/1.3 Georgia;margin-top:3px}
+.memberSeal{flex:none;display:grid;place-items:center;border:1px solid #ffdebfba;border-radius:50%;width:45px;height:45px;color:#ffebd4;font:23px Georgia;letter-spacing:-2px;padding-right:2px}
+.memberCard .stamps{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,2vw,12px);margin:20px auto;max-width:348px}
+.memberCard .stamp{color:#fff3ec;background:#ffffff09;border:1px dashed #ffeadac4;font:20px Georgia;max-width:54px}
+.memberCard .stamp.filled{background:#ffefeb;border-style:solid;color:#813a58;box-shadow:inset 0 0 0 3px #fff5f1,inset 0 0 0 4px #dcaabb}
+.memberCard .prize{font:bold clamp(12px,3.8vw,17px) Georgia;white-space:nowrap;letter-spacing:-.4px;border:1px solid #ffe4be;color:#ffe4be}
+.memberCard .prize.ready{color:#5d3241;background:#ffe4be}
+.memberCard p{margin:0;padding-top:12px;border-top:1px solid #ffebdb66;font:500 14px/1.5 system-ui}
+#loyaltyPanel .hint{font-size:13px}
+#loyaltyPanel .panel-heading button{min-height:40px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes revealClub{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+ @keyframes markHeart{from{transform:scale(.88)}to{transform:scale(1)}}
+ :is(#reservation,#minePanel,#poses,#loyaltyPanel,#accountPanel,.memberCard):not([hidden]){animation:revealClub .18s ease-out}
+ .memberCard .filled{animation:markHeart .25s ease-out}
+ #clubNav button,.slot{transition:background-color .15s,color .15s}
+}
 </style>
 </head>
 <body>
@@ -116,6 +145,10 @@ body:has(#clubNav:not([hidden])) h1{font-size:clamp(23px,6.6vw,32px)}
 <p class="hint">Ton album privé d’ongles, de la dernière pose à la première.</p>
 <p id="poseStatus" role="status"></p><div id="poseGrid"></div><button class="secondary" id="morePoses" hidden>Voir les précédentes</button>
 <dialog id="poseViewer" aria-label="Ma pose en détail"><img id="fullPose" alt=""><div><strong id="poseDate"></strong><button id="closePose">Fermer</button></div></dialog></section>
+<div id="clubWelcome" hidden>
+<h2 id="clubHello">Bienvenue ♡</h2>
+<button type="button" id="nextVisit" hidden></button>
+</div>
 <button id="installShortcut" hidden>Installer Beauty Club sur mon téléphone</button>
 <section id="reservation" hidden>
 <h2>Prendre rendez-vous ♡</h2>
@@ -199,6 +232,7 @@ function busy(v){locked=v||accessLost;document.querySelectorAll('button,input,se
 function updateWeekButtons(){ $('prevWeek').disabled=!$('day').value||$('day').value<=$('day').min; }
 function clearSlots(){selected=null;quoted=null;$('slots').replaceChildren();$('slotsStatus').textContent='';$('confirmBox').hidden=true;}
 function lockPrivateView(message,clearSaved=true){
+ $('clubWelcome').hidden=true;$('nextVisit').hidden=true;$('nextVisit').replaceChildren();$('clubHello').textContent='';
  sessionEpoch++;accessLost=true;if(clearSaved)forgetToken();clearPrivateHash();token='';services=[];extras=[];clearSlots();
  for(const id of ['service','extras','mine','loyaltyContent'])$(id).replaceChildren();
  for(const id of ['quote','selection','installStatus','clubPushStatus'])$(id).textContent='';
@@ -274,10 +308,31 @@ async function loadSlots(){
  }catch(e){if(!accessLost)$('slotsStatus').textContent=e.message;}
  finally{busy(false);}
 }
+let mineRequest=0;
+$('nextVisit').onclick=()=>clubScreen('navMine');
+function drawWelcome(first,a){
+ $('clubHello').textContent=first?'Bonjour '+first+' ♡':'Bienvenue ♡';
+ const tile=$('nextVisit');tile.replaceChildren();tile.hidden=!a;
+ if(!a)return;
+ const time=local(a.start_at).slice(11).replace(':',' h ');
+ const day=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',weekday:'long',day:'numeric',month:'long'}).format(new Date(a.start_at));
+ tile.append(el('small','Ton prochain rendez-vous'),el('strong',day.charAt(0).toUpperCase()+day.slice(1)+' à '+time),el('span',a.service+' · '+duration(a.duration_minutes)+' · '+money(a.price_cents)));
+}
 async function loadMine(){
- const d=await call('publicBookingMine');$('mine').replaceChildren();
+ const request=++mineRequest;
+ let d;
+ try{d=await call('publicBookingMine');}
+ catch(e){
+  if(accessLost||request!==mineRequest)return;
+  $('nextVisit').hidden=true;$('nextVisit').replaceChildren();
+  $('mine').replaceChildren(el('p','Tes rendez-vous sont indisponibles. Appuie sur Actualiser pour réessayer.'));
+  throw e;
+ }
+ if(request!==mineRequest||accessLost)return;
+ $('mine').replaceChildren();
  const now=Date.now();
  const upcoming=d.appointments.filter(a=>a.status==='planned'&&Date.parse(a.start_at)>=now).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
+ drawWelcome(d.first_name,upcoming[0]);
  const history=d.appointments.filter(a=>!upcoming.includes(a)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
  function renderGroup(title,items){if(!items.length)return;$('mine').append(el('h3',title));for(const a of items){
   const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));if(cancellationEnabled&&a.status==='planned'&&Date.parse(a.start_at)>now){
@@ -358,12 +413,13 @@ function clubScreen(key,initial=false){
   $(panel).hidden=key!==id;
   if(key===id)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
  }
+ $('clubWelcome').hidden=key!=='navReserve';
  $('installShortcut').hidden=key!=='navReserve'||$('installPanel').hidden;
  if(key==='navPoses')void loadPoses(true);else clearGallery();
  if(!initial){
   msg('');
   if(key==='navLoyalty')void loadLoyalty();
-  if(key==='navMine')void loadMine().catch(e=>{if(!accessLost)msg(e.message);});
+  if(key==='navMine'||key==='navReserve')void loadMine().catch(e=>{if(!accessLost)msg(e.message);});
  }
  window.scrollTo?.({top:0,behavior:'instant'});
 }
@@ -405,12 +461,18 @@ async function loadLoyalty(){
    if(!d.linked){root.append(el('p','Ta carte de fidélité n’est pas encore associée à ton espace. Demande à Laura de la relier.'));return;}
    const visits=d.visits,rewards=d.rewards;
    if(!Number.isInteger(visits)||visits<0||visits>9||!Number.isSafeInteger(rewards)||rewards<0)throw Error('Carte indisponible.');
-   const score=el('strong',visits+' / 9 tampons');root.append(score);
+   const card=el('div');card.className='memberCard';
+   const head=el('div');head.className='memberTop';
+   const identity=el('div'),label=el('span','Laura Beauty Club');label.className='memberLabel';
+   const seal=el('span','LB');seal.className='memberSeal';seal.setAttribute('aria-hidden','true');
+   identity.append(label,el('strong',visits+' / 9 tampons'));head.append(identity,seal);card.append(head);
    const stamps=el('div');stamps.className='stamps';stamps.setAttribute('aria-hidden','true');
    for(let i=0;i<9;i++){const stamp=el('span',i<visits?'♥':'♡');stamp.className='stamp'+(i<visits?' filled':'');stamps.append(stamp);}
-   root.append(stamps,el('p',visits===9?'10 € de réduction disponibles ♡':'Encore '+(9-visits)+' tampon'+(9-visits===1?'':'s')+' avant ta récompense de 10 €.'));
+   const prize=el('span','10 €');prize.className='stamp prize'+(visits===9?' ready':'');stamps.append(prize);
+   card.append(stamps,el('p',visits===9?'Ta remise de 10 € est prête pour ta prochaine prestation ♡':'Encore '+(9-visits)+' tampon'+(visits===8?'':'s')+' pour profiter de 10 € de réduction sur ta 10ᵉ prestation.'));
+   root.append(card);
    const box=el('div');box.className='loyaltyStat';renderReferral(box,d.referral,rewards,visits);root.append(box);
-   root.append(el('p','Tes tampons et tes récompenses sont actualisés par Laura.'));
+   const info=el('p','Laura met à jour tes tampons et tes récompenses.');info.className='hint';root.append(info);
  }catch(e){if(!accessLost)$('loyaltyContent').replaceChildren(el('p','Fidélité temporairement indisponible. Réessaie avec Actualiser.'));}
  finally{loyaltyLoading=false;$('refreshLoyalty').disabled=accessLost;}
 }
@@ -425,7 +487,7 @@ if(typeof document.addEventListener==='function')document.addEventListener('visi
  if($('poses').hidden===false){
   if(document.visibilityState==='visible'&&!accessLost)void loadPoses(true);else clearGallery();
  }
- if(document.visibilityState==='visible'&&!accessLost&&!locked&&validToken(token)&&(!$('loyaltyPanel').hidden||!$('minePanel').hidden)){
+ if(document.visibilityState==='visible'&&!accessLost&&!locked&&validToken(token)&&(!$('loyaltyPanel').hidden||!$('minePanel').hidden||!$('reservation').hidden)){
   if(!$('loyaltyPanel').hidden)void loadLoyalty();else void loadMine().catch(()=>{});
  }
 });

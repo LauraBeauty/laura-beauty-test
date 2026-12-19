@@ -397,7 +397,45 @@
     #agendaList summary{cursor:pointer;padding:12px}
     #agendaPanel .client-toolbar button{min-height:44px}
     @media(max-width:360px){#agendaTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  </style>
+      .periodBar,.monthNav,.monthKey{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .periodBar>div{background:#fffbfa99;padding:3px;border-radius:14px;display:flex}
+    .periodBar button,.monthNav button,.monthDay{font:600 14px Arial;cursor:pointer;background:transparent;color:#76465a;border:0;border-radius:12px;min-height:40px;padding:0 10px}
+    .periodBar button[aria-pressed=true]{color:white;background:#854c62}
+    .periodBar>button{text-decoration:underline;text-underline-offset:4px;padding:0 3px}
+    #monthBoard{background:var(--blanc);margin:10px 0 0;padding:6px 9px 12px;border-radius:22px;box-shadow:0 5px 18px #7f48590b}
+    #dayCount{text-align:center;font-size:13px;font-weight:600;margin-top:10px;color:#693149}
+    .monthNav strong{display:block;color:#6d3e51;text-transform:capitalize}
+    .monthNav button{font:25px Georgia;width:44px}
+    .monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;text-align:center}
+    .monthGrid>span,.monthKey{font-size:12px;color:#764e5f;padding:6px 0}
+    .monthDay{position:relative;padding:0;color:#563341;min-height:41px;font-weight:500;min-width:0}
+    .monthDay[aria-current]{outline:1px dashed #874c64;outline-offset:-2px;font-weight:700}
+    .monthDay.bookedDay,.monthKey span:first-child:before{background:#f0d0dd;color:#693149;font-weight:700}
+    .monthDay[aria-pressed=true]{color:white;background:#81435b;outline-color:white;font-weight:bold}
+    .monthDay.openDay:after,.monthKey span+span:before{content:'';background:#317669;border-radius:4px;width:13px;height:4px}
+    .monthDay.openDay:after{position:absolute;left:50%;bottom:4px;transform:translateX(-50%)}
+    .monthDay.openDay[aria-pressed=true]:after{background:#b4f1dc}
+    .monthKey{justify-content:center;gap:15px;flex-wrap:wrap;margin-top:8px;padding:6px 0 0;border-top:1px solid #f2dfe5}
+    .monthKey span{display:flex;gap:6px;align-items:center}
+    .monthKey span:first-child:before{content:'';width:12px;height:12px;border-radius:4px}
+    .statsOverview{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .statsOverview>div{display:grid;align-content:space-between;gap:10px;padding:15px;background:var(--blanc);border-radius:18px;font-size:13px;color:var(--texte)}
+    .statsOverview strong{font:600 22px Arial}
+    .statsOverview>div:first-child{grid-column:1/-1;color:white;background:linear-gradient(125deg,#723a51,#965e75);padding:20px}
+    .statsOverview>div:first-child strong{font:34px Georgia}
+    .statChart{color:#653b4b;text-align:left}
+    .statLine{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:15px;font-size:14px}
+    .statTrack{grid-column:1/-1;height:9px;border-radius:6px;background:#f2e4e9}
+    .statFill{background:#9e5571;height:100%;border-radius:inherit;transform-origin:left}
+    .statFill.done{background:#427c71}.statFill.voided{background:#967e88}
+    @media(prefers-reduced-motion:no-preference){
+      @keyframes arrive{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+      @keyframes growBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+      .client-panel:not([hidden]),#agendaList>article,#availabilityList>article{animation:arrive .18s ease-out}
+      .statFill{animation:growBar .36s ease-out}
+      .monthDay,#agendaTiles button,.periodBar button{transition:background-color .15s,color .15s}
+    }
+</style>
 </head>
 
 <body>
@@ -694,10 +732,30 @@
         <h2 id="agendaTitle">Mon agenda ♡</h2>
         <p class="demo-note">Heure de Bruxelles</p><div id="agendaTiles" role="group" aria-label="Rubriques de l’agenda"><button type="button" data-mode="agenda" onclick="selectAgendaPage('agenda')"><svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>Rendez-vous</button><button type="button" data-mode="openings" onclick="selectAgendaPage('openings')"><svg aria-hidden="true" class="icon"><use href="#i-notes"/></svg>Disponibilités</button><button type="button" data-mode="alerts" onclick="selectAgendaPage('alerts')"><svg aria-hidden="true" class="icon"><use href="#i-bell"/></svg>Alertes<span id="alertCount"></span></button><button type="button" data-mode="reminders" onclick="selectAgendaPage('reminders')"><svg aria-hidden="true" class="icon"><use href="#i-chart"/></svg>Rappels</button><button type="button" data-mode="invite" onclick="selectAgendaPage('invite')"><svg aria-hidden="true" class="icon"><use href="#i-users"/></svg>Invitations</button><button type="button" data-mode="settings" onclick="selectAgendaPage('settings')"><svg aria-hidden="true" class="icon"><use href="#i-settings"/></svg>Réglages</button></div>
         <p id="agendaStatus" role="status" aria-live="polite"></p>
-        <div id="agendaNavigation"><div class="client-toolbar agenda-week">
-          <button type="button" class="secondary" onclick="agendaWeek(-1)">‹</button>
+        <div id="agendaNavigation">
+          <div class="periodBar">
+            <div role="group" aria-label="Affichage de l’agenda">
+              <button type="button" id="monthChoice" aria-pressed="true" onclick="changePeriod(true)">Mois</button>
+              <button type="button" id="weekChoice" aria-pressed="false" onclick="changePeriod(false)">Semaine</button>
+            </div>
+            <button type="button" onclick="jumpAgenda(brusselsDate(Date.now()))">Aujourd’hui</button>
+          </div>
+          <div id="monthBoard">
+            <div class="monthNav">
+              <button type="button" aria-label="Mois précédent" onclick="shiftMonth(-1)">‹</button>
+              <strong id="monthCaption" aria-live="polite"></strong>
+              <button type="button" aria-label="Mois suivant" onclick="shiftMonth(1)">›</button>
+            </div>
+            <div class="monthGrid" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Me</span><span>Je</span><span>Ve</span><span>Sa</span><span>Di</span></div>
+            <div class="monthGrid" id="monthDays" role="group" aria-label="Sélectionner un jour"></div>
+            <div class="monthKey"><span>Rendez-vous</span><span>Plage ouverte</span></div>
+            <div id="dayCount" role="status"></div>
+          </div>
+          <div id="weekBoard" hidden class="client-toolbar agenda-week">
+
+          <button type="button" class="secondary" aria-label="Semaine précédente" onclick="agendaWeek(-1)">‹</button>
           <input type="date" id="agendaDate" aria-label="Début de semaine">
-          <button type="button" class="secondary" onclick="agendaWeek(1)">›</button>
+          <button type="button" class="secondary" aria-label="Semaine suivante" onclick="agendaWeek(1)">›</button>
         </div>
         <div class="client-toolbar">
           <button type="button" class="secondary" onclick="loadAgenda(true)">Actualiser</button>
@@ -726,8 +784,8 @@
         </section>
         <div id="agendaNoticeSection"><h3 id="agendaNoticeTitle" hidden>Notifications de réservation</h3>
         <div id="agendaNotices"></div></div>
-        <div id="agendaAppointmentsSection"><h3>Mes rendez-vous</h3><div id="agendaList"></div>
-        </div><div id="openingSection" hidden><h3>Mes disponibilités</h3>        <div class="client-toolbar"><button type="button" class="secondary" onclick="editAgendaOpening()">+ Un jour</button><button type="button" class="primary" onclick="editWeek()">+ Une semaine</button></div>
+        <div id="agendaAppointmentsSection"><h3 id="appointmentHeading">Mes rendez-vous</h3><div id="agendaList"></div>
+        </div><div id="openingSection" hidden><h3 id="openingHeading">Mes disponibilités</h3>        <div class="client-toolbar"><button type="button" class="secondary" onclick="editAgendaOpening()">+ Un jour</button><button type="button" class="primary" onclick="editWeek()">+ Une semaine</button></div>
         <form id="weekForm" class="client-block" hidden>
           <h3>Ouvrir plusieurs jours</h3>
           <label for="weekAnchor">Choisis une date dans la semaine</label><input id="weekAnchor" type="date" required>
@@ -1515,6 +1573,7 @@
       return new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
     }
     function agendaClear(){
+      el('monthDays').replaceChildren();el('monthCaption').textContent='';el('dayCount').textContent='';
       el('weekForm').hidden=true;el('alertCount').textContent='';agendaData=null;agendaServices=[];agendaExtras=[];agendaClients=[];agendaReady=false;agendaSettings=null;customerMailSettings=null;customerContactId='';el('bookingSettingsForm').reset();el('customerMailSettingsForm').reset();el('customerContactForm').reset();el('customerContactForm').hidden=true;el('contactClient').replaceChildren();
       agendaOpeningId='';agendaMoveId='';
       el('reminderQueue').replaceChildren();el('followupQueue').replaceChildren();el('reminderQueueStatus').textContent='';
@@ -1525,9 +1584,80 @@
       el('agendaExtraChoices').replaceChildren();el('agendaClient').replaceChildren();el('agendaService').replaceChildren();el('invitationClient').replaceChildren();
     }
     function agendaMessage(message){el('agendaStatus').textContent=message;}
+    let monthView=true;
+    const monthTitle=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',month:'long',year:'numeric'});
+    const dayTitle=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',weekday:'long',day:'numeric',month:'long'});
+    function shiftFirst(day,n){
+      const d=new Date(day.slice(0,7)+'-01T00:00Z');
+      d.setUTCMonth(d.getUTCMonth()+n);
+      return d.toISOString().slice(0,10);
+    }
     function agendaRange(){
       const day=el('agendaDate').value;
-      return {from:localToUtc(day+'T00:00'),to:localToUtc(addDays(day,7)+'T00:00')};
+      if(!day)throw Error('Choisis une date.');
+      const first=monthView?shiftFirst(day,0):day;
+      const until=monthView?shiftFirst(day,1):addDays(day,7);
+      return {from:localToUtc(first+'T00:00'),to:localToUtc(until+'T00:00')};
+    }
+    function periodControls(){
+      el('monthChoice').setAttribute('aria-pressed',String(monthView));
+      el('weekChoice').setAttribute('aria-pressed',String(!monthView));
+      el('monthBoard').hidden=!monthView;el('weekBoard').hidden=monthView;
+    }
+    function changePeriod(month){
+      if(pending||month===monthView)return;
+      monthView=month;periodControls();
+      if(!el('agendaDate').value)el('agendaDate').value=brusselsDate(Date.now());
+      closeAgendaEditors();return loadAgenda();
+    }
+    function shiftMonth(delta){
+      const day=el('agendaDate').value;
+      const first=shiftFirst(day,delta),last=addDays(shiftFirst(first,1),-1);
+      const today=brusselsDate(Date.now());
+      const sameNumber=first.slice(0,8)+day.slice(-2);
+      return jumpAgenda(today>=first&&today<=last?today:sameNumber>last?last:sameNumber);
+    }
+    function jumpAgenda(day){
+      if(pending||!connected||view!=='agenda')return;
+      const same=monthView&&agendaReady&&el('agendaDate').value.slice(0,7)===day.slice(0,7);
+      el('agendaDate').value=day;closeAgendaEditors();agendaMessage('');
+      if(!same)return loadAgenda();
+      renderAgenda();
+      el('monthDays').querySelector?.('[aria-pressed="true"]')?.focus({preventScroll:true});
+    }
+    function intersectsDay(start,end,day){
+      return brusselsDate(start)<=day&&brusselsDate(new Date(Date.parse(end)-1))>=day;
+    }
+    function dayRows(day,data){
+      const appointments=data.appointments.filter(a=>intersectsDay(a.start_at,new Date(Date.parse(a.start_at)+Number(a.duration_minutes||1)*60000).toISOString(),day));
+      const openings=data.openings.filter(o=>intersectsDay(o.start_at,o.end_at,day));
+      return {appointments,openings};
+    }
+    function drawMonth(selectedDay,data){
+      const first=shiftFirst(selectedDay,0),until=shiftFirst(first,1),root=el('monthDays'),today=brusselsDate(Date.now());
+      el('monthCaption').textContent=monthTitle.format(new Date(first+'T12:00Z'));
+      root.replaceChildren();
+      const counts=new Map(),open=new Set();
+      function mark(start,end,cb){
+        let day=brusselsDate(start);
+        const last=brusselsDate(new Date(Date.parse(end)-1));
+        for(day=day<first?first:day;day<=last&&day<until;day=addDays(day,1))cb(day);
+      }
+      for(const a of data.appointments)if(a.status!=='cancelled')
+        mark(a.start_at,new Date(Date.parse(a.start_at)+Number(a.duration_minutes||1)*60000).toISOString(),day=>counts.set(day,(counts.get(day)||0)+1));
+      for(const w of data.openings)if(Number(w.active)===1)mark(w.start_at,w.end_at,day=>open.add(day));
+      const chosenCount=counts.get(selectedDay)||0;
+      el('dayCount').textContent=weekDayLabel.format(new Date(selectedDay+'T12:00Z'))+' · '+(chosenCount||'Aucun')+' rendez-vous'+(open.has(selectedDay)?' · Plage ouverte':'');
+      for(let day=first;day<until;day=addDays(day,1)){
+        const value=day,count=counts.get(day)||0,opened=open.has(day);
+        const b=catalogNode('button',String(Number(day.slice(-2))),'monthDay'+(opened?' openDay':'')+(count?' bookedDay':''));
+        b.type='button';b.onclick=()=>jumpAgenda(value);
+        if(day===first)b.setAttribute('style','grid-column-start:'+(((new Date(day+'T12:00Z').getUTCDay()+6)%7)+1));
+        b.setAttribute('aria-pressed',String(day===selectedDay));
+        b.setAttribute('aria-label',dayTitle.format(new Date(day+'T12:00Z'))+', '+count+' rendez-vous'+(opened?', plage ouverte':''));
+        if(day===today)b.setAttribute('aria-current','date');
+        root.append(b);
+      }
     }
     function setAgendaMode(mode){
       agendaMode=mode;
@@ -1588,6 +1718,7 @@
       if(!connected)return;
       const skipped=windows.filter(w=>!result.added.includes(w.start_at)).map(w=>weekDayLabel.format(new Date(w.start_at)));
       closeAgendaEditors();
+      monthView=false;periodControls();
       el('agendaDate').value=addDays(days[0],-((new Date(days[0]+'T12:00Z').getUTCDay()+6)%7));
       await loadAgenda();
       if(agendaReady)agendaMessage(result.added.length+' plage(s) ajoutée(s).'+(skipped.length?' Chevauchement, jours laissés inchangés – '+skipped.join(', ')+'.':''));
@@ -1596,7 +1727,7 @@
     async function showAgenda(mode='agenda'){
       if(!connected||pending)return;
       releasePhotoUrls();clearCatalog();agendaClear();clearExtraPanels();
-      setAgendaMode(mode);
+      periodControls();setAgendaMode(mode);
       view='agenda';selected=null;
       el('homeContent').hidden=true;el('clientsPanel').hidden=true;el('agendaPanel').hidden=false;
       el('agendaDate').value=brusselsDate(Date.now());
@@ -1758,7 +1889,7 @@
     });
     function agendaWeek(n){
       if(pending)return;
-      el('agendaDate').value=addDays(el('agendaDate').value,n*7);closeAgendaEditors();loadAgenda();
+      el('agendaDate').value=addDays(el('agendaDate').value||brusselsDate(Date.now()),n*7);closeAgendaEditors();loadAgenda();
     }
     function agendaOptionList(select,items,label,placeholder){
       select.replaceChildren();
@@ -1773,7 +1904,14 @@
       const list=el('agendaList'),availability=el('availabilityList'),notices=el('agendaNotices');
       list.replaceChildren();availability.replaceChildren();notices.replaceChildren();
       el('alertCount').textContent=agendaData?.notices?.length||'';
-      if(!agendaData)return;
+      const day=el('agendaDate').value;
+      const title=monthView?dayTitle.format(new Date(day+'T12:00Z')):'du '+weekDayLabel.format(new Date(day+'T12:00Z'))+' au '+weekDayLabel.format(new Date(addDays(day,6)+'T12:00Z'));
+      el('appointmentHeading').textContent='Rendez-vous · '+title;
+      el('openingHeading').textContent='Disponibilités · '+title;
+      if(!agendaData){el('monthDays').replaceChildren();el('monthCaption').textContent='';el('dayCount').textContent='';return;}
+      if(monthView)drawMonth(day,agendaData);
+      const {appointments,openings}=monthView?dayRows(day,agendaData):agendaData;
+      const period=monthView?'ce jour-là.':'cette semaine.';
       for(const a of agendaData.notices||[]){
         const card=catalogNode('article',undefined,'client-block');
         card.append(catalogNode('strong',(a.status==='cancelled'?'Rendez-vous annulé • ':'Nouvelle réservation • ')+(a.client_name||'Cliente')),catalogNode('p',agendaDisplay(a.start_at)+' — '+a.service+' • '+catalogDuration(a.duration_minutes)+' • '+catalogMoney(a.price_cents)));
@@ -1782,10 +1920,10 @@
         notices.append(card);
       }
       el('agendaNoticeTitle').hidden=!(agendaData.notices||[]).length;
-      const cancelled=catalogNode('details'),count=agendaData.appointments.filter(a=>a.status==='cancelled').length;
+      const cancelled=catalogNode('details'),count=appointments.filter(a=>a.status==='cancelled').length;
       cancelled.append(catalogNode('summary','Annulations ('+count+')'));
-      if(agendaData.appointments.length===count)list.append(catalogNode('p','Aucun rendez-vous actif cette semaine.'));
-      for(const a of agendaData.appointments){
+      if(appointments.length===count)list.append(catalogNode('p','Aucun rendez-vous actif '+period));
+      for(const a of appointments){
         const card=catalogNode('article',undefined,'client-block');
         const end=new Date(Date.parse(a.start_at)+Number(a.duration_minutes)*60000);
         const status={planned:'Prévu',completed:'Terminé',cancelled:'Annulé'}[a.status]||a.status;
@@ -1803,8 +1941,8 @@
         (a.status==='cancelled'?cancelled:list).append(card);
       }
       if(count)list.append(cancelled);
-      if(!agendaData.openings.length)availability.append(catalogNode('p','Aucune disponibilité ouverte cette semaine.'));
-      for(const w of agendaData.openings){
+      if(!openings.length)availability.append(catalogNode('p','Aucune disponibilité ouverte '+period));
+      for(const w of openings){
         const row=catalogNode('article',undefined,'client-block');
         row.append(catalogNode('strong',agendaDisplay(w.start_at)+' – '+(brusselsDate(w.start_at)===brusselsDate(w.end_at)?brusselsLocal(w.end_at).slice(11):agendaDisplay(w.end_at))),catalogNode('p',Number(w.active)===1?'Ouverte aux réservations':'Fermée'));
         row.append(agendaButton('Modifier',()=>editAgendaOpening(w)));
@@ -1881,7 +2019,14 @@
       try{await api(action,values);saved=true;}
       catch(e){if(connected)agendaMessage((e.message||'Modification impossible.')+' Actualise avant de réessayer.');}
       finally{setPending(false);}
-      if(saved&&connected){closeAgendaEditors();await loadAgenda();}
+      if(saved&&connected){
+        closeAgendaEditors();
+        if(values.start_at){
+          const day=brusselsDate(values.start_at),first=el('agendaDate').value;
+          if(monthView||day<first||day>=addDays(first,7))el('agendaDate').value=day;
+        }
+        await loadAgenda();
+      }
     }
     el('openingStart').onchange=()=>{
       const start=el('openingStart').value,end=el('openingEnd').value;
@@ -1910,7 +2055,7 @@
       }catch(e){agendaMessage(e.message);}
     });
     el('agendaService').onchange=renderAgendaExtras;el('agendaLateFee').onchange=agendaQuote;
-    el('agendaDate').onchange=()=>{if(!pending){closeAgendaEditors();loadAgenda();}};
+    el('agendaDate').onchange=()=>{if(!pending){if(!el('agendaDate').value)el('agendaDate').value=brusselsDate(Date.now());closeAgendaEditors();loadAgenda();}};
     let invitationEpoch=0, invitation=null;
     function clearInvitation(){
       ++invitationEpoch;
@@ -2091,16 +2236,41 @@
         const completed=rows.filter(a=>a.status==='completed');
         const cents=completed.reduce((sum,a)=>sum+Number(a.price_cents),0);
         const panel=el('statsResults');
+        const summary=catalogNode('div',undefined,'statsOverview');
         for(const [label,value] of [
-          ['Rendez-vous prévus',String(count('planned'))],
-          ['Rendez-vous terminés',String(count('completed'))],
-          ['Rendez-vous annulés',String(count('cancelled'))],
-          ['Clientes distinctes reçues',String(new Set(completed.map(a=>a.client_id).filter(Boolean)).size)],
-          ['Montant des rendez-vous terminés',catalogMoney(cents)]
+          ['Montant des rendez-vous terminés',catalogMoney(cents)],
+          ['Clientes reçues',String(new Set(completed.map(a=>a.client_id).filter(Boolean)).size)],
+          ['Montant moyen par RDV terminé',completed.length?catalogMoney(Math.round(cents/completed.length)):'—']
         ]){
-          const card=catalogNode('article',undefined,'client-block');
-          card.append(catalogNode('h3',label),catalogNode('strong',value));panel.append(card);
+          const tile=catalogNode('div');tile.append(catalogNode('span',label),catalogNode('strong',value));summary.append(tile);
         }
+        panel.append(summary);
+        function chart(title,series,format,maximum){
+          const box=catalogNode('article',undefined,'client-block statChart');
+          box.append(catalogNode('h3',title));
+          const max=Math.max(1,maximum||0,...series.map(s=>s[1]));
+          for(const [label,value,color] of series){
+            const row=catalogNode('div',undefined,'statLine');
+            const track=catalogNode('div',undefined,'statTrack'),bar=catalogNode('div',undefined,'statFill '+(color||''));
+            bar.setAttribute('style','width:'+100*value/max+'%');track.setAttribute('aria-hidden','true');
+            track.append(bar);row.append(catalogNode('span',label),catalogNode('strong',format(value)),track);box.append(row);
+          }
+          panel.append(box);
+        }
+        chart('Rendez-vous du mois · '+rows.length,[
+          ['Prévus',count('planned')],['Terminés',count('completed'),'done'],['Annulés',count('cancelled'),'voided']
+        ],String,rows.length);
+        const lastDay=Number(addDays(shiftFirst(first,1),-1).slice(-2)),series=[];
+        for(let i=1;i<=lastDay;i+=7){
+          const end=Math.min(i+6,lastDay);
+          const amount=completed.reduce((sum,a)=>{
+            const day=Number(brusselsDate(a.start_at).slice(-2));
+            return sum+(day>=i&&day<=end?Number(a.price_cents):0);
+          },0);
+          series.push(['Du '+i+' au '+end,amount]);
+        }
+        chart('Montants par période',series,catalogMoney);
+        panel.append(catalogNode('p','Seuls les rendez-vous terminés sont inclus dans les montants. Les remises appliquées séparément ne sont pas déduites.','demo-note'));
         el('statsStatus').textContent=rows.length?'':'Aucun rendez-vous dans ce mois.';
       }catch(e){if(connected)el('statsStatus').textContent=e.message||'Statistiques indisponibles.';}
       finally{setPending(false);}
