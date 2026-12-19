@@ -435,7 +435,28 @@
       .statFill{animation:growBar .36s ease-out}
       .monthDay,#agendaTiles button,.periodBar button{transition:background-color .15s,color .15s}
     }
-</style>
+.clubLetter{box-sizing:border-box;position:relative;text-align:center;width:min(92vw,410px);max-width:100%;margin:auto;border-radius:26px;border:1px solid #fff9;background:linear-gradient(150deg,#fffdfa,#fbeaf0);color:#613d4b;padding:30px 21px 23px;box-shadow:0 12px 54px #5221332a;overflow-wrap:anywhere}
+dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-behavior:contain}
+.clubLetter::backdrop{background:#351c29a6;backdrop-filter:blur(4px)}
+.clubLetter .letterLogo{display:grid;place-items:center;margin:0 auto 17px;color:#fffbf6;background:#88576a;border-radius:50%;height:56px;width:56px;font:26px Georgia;letter-spacing:-2px;box-shadow:0 0 0 3px #fffaf8,0 0 0 4px #d1a9b5}
+.clubLetter small{display:block;color:#894961;font:bold 11px/1.6 system-ui;letter-spacing:1.75px;text-transform:uppercase}
+.clubLetter .letterTitle{font:normal clamp(23px,6vw,29px)/1.16 Georgia;margin:13px 0;color:#69364d;display:block}
+.clubLetter .letterBody{white-space:pre-wrap;font:16px/1.55 system-ui;margin:9px 0 18px}
+.clubLetter .letterEnd{font:italic 17px Georgia;color:#884d65;display:block}
+.clubLetter .letterClose{position:absolute;top:8px;right:8px;display:grid;place-items:center;border:0;border-radius:50%;background:#f5e1e9;color:#653046;font:26px/1 Arial;width:44px;height:44px;min-height:44px;padding:0}
+
+    #dashboard:has(#deskPanel:not([hidden])) #drivePanel{display:none}
+    #deskPanel{color:var(--texte)}
+    #deskTabs{background:#fffc;border-radius:17px;padding:4px;gap:4px}
+    #deskTabs button{background:transparent;color:var(--texte);font-size:14px;min-height:44px;flex:1;padding:5px;border:0;border-radius:14px}
+    #deskTabs button[aria-pressed=true]{background:#855268;color:white;font-weight:600}
+    #deskPanel input[type=date]{appearance:none;display:block;min-width:0;max-width:100%}
+    #deskPanel p{line-height:1.55}
+    #deskPanel .client-toolbar{flex-wrap:wrap}
+    #newsFeedback:empty,#deskFeedback:empty{display:none}
+    #giftState,#newsState{font-weight:bold;font-size:14px;color:#78384e}
+    #letterPreview{max-width:92vw}
+  </style>
 </head>
 
 <body>
@@ -660,6 +681,10 @@
           <svg class="icon"><use href="#i-settings"/></svg>
           Paramètres
         </button>
+        <button type="button" class="menu-card" onclick="showDesk()">
+          <svg class="icon"><use href="#i-bell"/></svg>
+          Mon Beauty Club
+        </button>
 
       </div>
 
@@ -864,6 +889,59 @@
           </div>
           <p id="agendaInvitationResult" hidden></p>
         </section>
+      </section>
+      <section id="deskPanel" class="client-panel" hidden>
+        <button type="button" class="secondary" onclick="showHome()">‹ Accueil</button>
+        <h2>Mon Beauty Club ♡</h2>
+        <div class="client-toolbar" id="deskTabs">
+          <button type="button" id="deskLetters" onclick="deskPage(false)">Nouveautés</button>
+          <button type="button" id="deskBirths" onclick="deskPage(true)">Anniversaires</button>
+        </div>
+        <p id="deskFeedback" role="status"></p>
+        <button class="secondary" id="deskReload" type="button" onclick="readDesk()" hidden>Actualiser</button>
+        <div id="deskContent" hidden>
+          <div id="deskNews">
+            <article class="client-block">
+              <h3>Les nouveautés de Laura</h3>
+              <p id="newsState"></p>
+              <button type="button" class="secondary" id="deskHide">Retirer l’annonce</button>
+            </article>
+            <form id="newsForm" class="client-block">
+              <h3>Mon annonce</h3>
+              <p>Un seul message à la fois, à chaque ouverture du Club. Une promotion annoncée ici ne modifie aucun tarif.</p>
+              <label for="letterTitle">Titre</label>
+              <input id="letterTitle" required maxlength="65" placeholder="De nouvelles couleurs au salon ♡">
+              <label for="letterText">Ton message</label>
+              <textarea rows="5" id="letterText" required maxlength="600" placeholder="Les nouvelles teintes sont arrivées !"></textarea>
+              <label for="letterFrom">À partir du</label><input id="letterFrom" type="date" required>
+              <label for="letterTo">Jusqu’au soir du (inclus)</label><input id="letterTo" type="date" required>
+              <p>Heure de Bruxelles</p>
+              <div class="client-toolbar"><button type="button" class="secondary" id="previewLetter">Aperçu</button>
+                <button class="primary" type="submit" id="publishLetter">Publier</button></div>
+              <p role="status" id="newsFeedback"></p>
+            </form>
+            <dialog class="clubLetter" id="letterPreview" aria-labelledby="sampleTitle">
+              <button class="letterClose" type="button" id="sampleClose" aria-label="Fermer l’aperçu" autofocus>×</button>
+              <div class="letterLogo" aria-hidden="true">LB</div>
+              <small>Les nouveautés de Laura</small>
+              <div id="sampleTitle" class="letterTitle"></div><p id="sampleText" class="letterBody"></p>
+              <span class="letterEnd">À très vite, Laura ♡</span>
+            </dialog>
+          </div>
+          <div id="deskGifts" hidden>
+            <article class="client-block">
+              <h3>Massage des mains offert</h3>
+              <strong id="giftState"></strong>
+              <p>Un massage lors d’un rendez-vous pendant le mois d’anniversaire, une fois par année civile. Chaque cliente peut renseigner son mois dans « Compte ».</p>
+              <p>Tu valides le cadeau après le massage. Le tarif et la durée du rendez-vous restent inchangés.</p>
+              <button type="button" id="giftToggle" class="primary"></button>
+            </article>
+            <div id="giftList" hidden>
+              <div class="client-toolbar"><h3 id="giftHeading"></h3><button type="button" class="secondary" onclick="readDesk()">Actualiser</button></div>
+              <div id="giftClients"></div>
+            </div>
+          </div>
+        </div>
       </section>
       <section id="statsPanel" class="client-panel" hidden>
         <button class="secondary" onclick="showHome()">‹ Accueil</button>
@@ -1390,7 +1468,7 @@
 
     function setPending(value) {
       pending = value;
-      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button, #agendaNotificationBanner button, #statsPanel button, #statsPanel input, #loyaltyPanel button, #loyaltyPanel input, #homeContent button').forEach(b => {
+      document.querySelectorAll('#clientsPanel button, #clientsPanel input, #clientsPanel textarea, #clientsPanel select, #catalogPanel button, #catalogPanel input, #catalogPanel select, #agendaPanel button, #agendaPanel input, #agendaPanel textarea, #agendaPanel select, #dashboard .nav-button, #drivePanel button, #agendaNotificationBanner button, #deskPanel button, #deskPanel input, #deskPanel textarea, #statsPanel button, #statsPanel input, #loyaltyPanel button, #loyaltyPanel input, #homeContent button').forEach(b => {
         b.disabled = value;
       });
       if (!value) { el('newClientButton').disabled = !listReady; el('newBookingService').disabled = !catalogReady; }
@@ -2119,7 +2197,98 @@
     el('makeInvitation').onclick=()=>manageInvitation(true);
     el('revokeInvitation').onclick=()=>manageInvitation(false);
 
+    let deskData=null;
+    const letterDate=d=>new Intl.DateTimeFormat('fr-BE',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date(d+'T12:00Z'));
+    function clearDesk(){
+      deskData=null;el('deskPanel').hidden=true;el('deskContent').hidden=true;
+      el('newsForm').reset();el('giftClients').replaceChildren();
+      if(el('letterPreview').open)el('letterPreview').close();
+      for(const id of ['deskFeedback','newsState','newsFeedback','sampleTitle','sampleText'])el(id).textContent='';
+    }
+    function deskPage(gifts){
+      if(pending)return;
+      el('deskNews').hidden=gifts;el('deskGifts').hidden=!gifts;
+      el('deskLetters').setAttribute('aria-pressed',String(!gifts));el('deskBirths').setAttribute('aria-pressed',String(gifts));
+    }
+    function showDesk(){
+      if(!connected||pending)return;
+      openExtraPanel('deskPanel');deskPage(false);return readDesk();
+    }
+    function deskRender(d,resetForm){
+      const c=d.config,live=!!c.visible&&c.ends>=d.today;
+      const state=live?(c.starts>d.today?'Programmée':'En ligne'):c.visible?'Terminée':'Hors ligne';
+      el('newsState').textContent=c.title?state+' · '+c.title+'\nDu '+letterDate(c.starts)+' au '+letterDate(c.ends):'Aucune annonce publiée.';
+      el('deskHide').hidden=!live;
+      if(resetForm){
+        el('letterTitle').value=c.title;el('letterText').value=c.body;
+        el('letterFrom').value=live?c.starts:d.today;
+        el('letterTo').value=live?c.ends:addDays(d.today,6);
+      }
+      el('letterTo').min=d.today;letterButton();
+      el('giftState').textContent=c.gift?'Cadeau activé':'Cadeau désactivé';
+      el('giftToggle').textContent=c.gift?'Désactiver le cadeau':'Activer le cadeau';
+      el('giftList').hidden=!c.gift;
+      const list=el('giftClients');list.replaceChildren();
+      const names=d.birthdays.map(row=>row.name);
+      el('giftHeading').textContent='Anniversaires · '+new Intl.DateTimeFormat('fr-BE',{month:'long',year:'numeric',timeZone:'Europe/Brussels'}).format(new Date(d.today+'T12:00Z'));
+      if(!names.length)list.append(catalogNode('p','Aucun anniversaire renseigné ce mois-ci.'));
+      for(const person of d.birthdays){
+        const row=catalogNode('article',undefined,'client-block');
+        const name=person.name+(names.filter(n=>n===person.name).length>1?' · '+person.id.slice(-6):'');
+        row.append(catalogNode('h3',name));
+        if(person.used_year===Number(d.today.slice(0,4)))row.append(catalogNode('span','Déjà offert cette année ♡'));
+        else row.append(agendaButton('Valider le massage offert',()=>{
+          if(confirm('Confirmer que '+name+' a reçu son massage offert cette année ?'))void deskRequest('clubRedeem',{client_id:person.id,period:d.today.slice(0,7)},'Massage offert à '+name+' ♡');
+        }));
+        list.append(row);
+      }
+      el('deskContent').hidden=false;
+    }
+    function readDesk(){return deskRequest('clubDesk',{},'');}
+    async function deskRequest(action,values,success){
+      if(pending||!connected||view!=='desk'||(!deskData&&action!=='clubDesk'))return;
+      const feedback=el('deskFeedback');
+      setPending(true);feedback.textContent=action==='clubDesk'?'Chargement…':'Enregistrement…';
+      el('newsFeedback').textContent='';el('deskReload').hidden=true;
+      try{
+        const d=await api(action,{...values,revision:deskData?.config.revision??0});
+        if(!connected||view!=='desk')return;
+        if(!d.config||!Array.isArray(d.birthdays))throw Error('Réglages indisponibles.');
+        const reset=!deskData||action==='clubPublish'||d.config.title!==deskData.config.title||d.config.body!==deskData.config.body||d.config.starts!==deskData.config.starts||d.config.ends!==deskData.config.ends;
+        deskData=d;deskRender(d,reset);feedback.textContent=success;
+        if(action==='clubPublish')el('newsFeedback').textContent=success;
+      }catch(e){
+        if(!connected||view!=='desk')return;
+        feedback.textContent=e.message;el('deskReload').hidden=false;
+        if(action==='clubPublish')el('newsFeedback').textContent=e.message;
+      }finally{setPending(false);}
+    }
+    function letterButton(){
+      el('publishLetter').textContent=el('letterFrom').value>(deskData?.today||brusselsDate(Date.now()))?'Programmer':'Publier';
+    }
+    el('letterFrom').onchange=letterButton;
+    el('previewLetter').onclick=()=>{
+      el('sampleTitle').textContent=el('letterTitle').value.trim()||'Le titre de ton annonce';
+      el('sampleText').textContent=el('letterText').value.trim()||'Ton message apparaîtra ici.';
+      el('letterPreview').showModal();
+    };
+    el('sampleClose').onclick=()=>el('letterPreview').close();
+    el('newsForm').onsubmit=e=>{
+      e.preventDefault();if(!deskData||pending)return;
+      const title=el('letterTitle').value.trim(),body=el('letterText').value.trim(),starts=el('letterFrom').value,ends=el('letterTo').value;
+      if(!title||!body||!starts||!ends||ends<starts||ends<deskData.today){el('newsFeedback').textContent='Vérifie le titre, le texte et les deux dates.';return;}
+      const replacing=deskData.config.visible&&deskData.config.ends>=deskData.today;
+      if(!confirm((replacing?'Cette action remplace immédiatement l’annonce précédente. ':'')+'Afficher « '+title+' » à toutes les clientes du Club du '+letterDate(starts)+' au '+letterDate(ends)+' inclus ?'))return;
+      return deskRequest('clubPublish',{title,body,starts,ends},starts>deskData.today?'Annonce programmée ♡':'Annonce publiée ♡');
+    };
+    el('deskHide').onclick=()=>{if(confirm('Retirer l’annonce du Club ? Son texte restera disponible dans Pro.'))return deskRequest('clubHide',{},'Annonce retirée.');};
+    el('giftToggle').onclick=()=>{
+      if(!deskData||pending)return;
+      const on=!deskData.config.gift;
+      if(confirm(on?'Activer le massage des mains offert une fois par an pendant le mois d’anniversaire ?':'Mettre en pause le cadeau dans le Club ?'))return deskRequest('clubGift',{enabled:on?'1':'0'},on?'Cadeau activé ♡':'Cadeau désactivé.');
+    };
     function clearExtraPanels(){
+      clearDesk();
       el('statsPanel').hidden=true;
       el('statsResults').replaceChildren();
       el('statsStatus').textContent='';
@@ -2128,7 +2297,7 @@
     }
     function openExtraPanel(id){
       releasePhotoUrls();clearCatalog();agendaClear();clearExtraPanels();
-      selected=null;view=id==='statsPanel'?'stats':'loyalty';
+      selected=null;view=id==='deskPanel'?'desk':id==='statsPanel'?'stats':'loyalty';
       el('homeContent').hidden=true;el('clientsPanel').hidden=true;
       el(id).hidden=false;window.scrollTo(0,0);
     }

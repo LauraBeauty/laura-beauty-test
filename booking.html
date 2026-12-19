@@ -4,13 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#946074">
+<meta name="theme-color" content="#88576a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Beauty Club">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Laura Beauty Club • Réservations</title>
 <link rel="manifest" href="./club-manifest.json">
 <link rel="apple-touch-icon" href="./club-icon.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./launch/club-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./launch/club-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./launch/club-1242x2208.png">
 <style>
 :root{color-scheme:light;--rose:#88576a;--ink:#563b45;--muted:#735660;--pale:#f1dce4;--paper:#fffaf8;--line:#e4cbd3}
 *{box-sizing:border-box}
@@ -133,9 +145,37 @@ body:has(#clubNav:not([hidden])) h1{font-size:clamp(23px,6.6vw,32px)}
  .memberCard .filled{animation:markHeart .25s ease-out}
  #clubNav button,.slot{transition:background-color .15s,color .15s}
 }
+.clubLetter{box-sizing:border-box;position:relative;text-align:center;width:min(92vw,410px);max-width:100%;margin:auto;border-radius:26px;border:1px solid #fff9;background:linear-gradient(150deg,#fffdfa,#fbeaf0);color:#613d4b;padding:30px 21px 23px;box-shadow:0 12px 54px #5221332a;overflow-wrap:anywhere}
+dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-behavior:contain}
+.clubLetter::backdrop{background:#351c29a6;backdrop-filter:blur(4px)}
+.clubLetter .letterLogo{display:grid;place-items:center;margin:0 auto 17px;color:#fffbf6;background:#88576a;border-radius:50%;height:56px;width:56px;font:26px Georgia;letter-spacing:-2px;box-shadow:0 0 0 3px #fffaf8,0 0 0 4px #d1a9b5}
+.clubLetter small{display:block;color:#894961;font:bold 11px/1.6 system-ui;letter-spacing:1.75px;text-transform:uppercase}
+.clubLetter .letterTitle{font:normal clamp(23px,6vw,29px)/1.16 Georgia;margin:13px 0;color:#69364d;display:block}
+.clubLetter .letterBody{white-space:pre-wrap;font:16px/1.55 system-ui;margin:9px 0 18px}
+.clubLetter .letterEnd{font:italic 17px Georgia;color:#884d65;display:block}
+.clubLetter .letterClose{position:absolute;top:8px;right:8px;display:grid;place-items:center;border:0;border-radius:50%;background:#f5e1e9;color:#653046;font:26px/1 Arial;width:44px;height:44px;min-height:44px;padding:0}
+#clubSplash{background:#88576a;position:fixed;inset:0;display:grid;place-items:center;z-index:90;pointer-events:none;animation:launchTimeout 0s 4s forwards}
+@keyframes launchTimeout{to{visibility:hidden}}
+#clubSplash img{width:118px;height:118px}
+#birthdayCard{display:block;width:100%;text-align:left;background:#fff9f5;color:#6d344d;line-height:1.45;border:1px solid #dcb4c1;border-radius:18px;margin:12px 0;padding:14px 18px}
+#birthdayCard span{font-size:14px;display:block;font-weight:400;margin-top:3px}
+#birthdayCard strong{font:22px Georgia}
+#readNews{display:block;margin:10px auto;background:transparent;color:#793953;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#monthActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+#monthActions button{font-size:14px}
+#birthStatus:empty{display:none}
+@media(prefers-reduced-motion:no-preference){#newsLetter[open]{animation:revealClub .2s ease-out}}
 </style>
 </head>
 <body>
+<div id="clubSplash" aria-hidden="true"><img src="./club-icon.png" width="118" height="118" alt=""></div>
+<dialog class="clubLetter" id="newsLetter" aria-labelledby="newsTitle" aria-describedby="newsBody">
+ <button id="newsClose" class="letterClose" type="button" aria-label="Fermer la nouveauté" autofocus>×</button>
+ <div class="letterLogo" aria-hidden="true">LB</div>
+ <small>Les nouveautés de Laura</small>
+ <h2 class="letterTitle" id="newsTitle"></h2>
+ <p class="letterBody" id="newsBody"></p><span class="letterEnd">À très vite, Laura ♡</span>
+</dialog>
 <main>
 <header><div class="monogram"><span>LB</span></div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
 <p id="status" role="status" aria-live="polite">Connexion…</p>
@@ -148,6 +188,8 @@ body:has(#clubNav:not([hidden])) h1{font-size:clamp(23px,6.6vw,32px)}
 <div id="clubWelcome" hidden>
 <h2 id="clubHello">Bienvenue ♡</h2>
 <button type="button" id="nextVisit" hidden></button>
+<button type="button" id="birthdayCard" hidden><strong id="birthPitch"></strong><span id="birthLine"></span></button>
+<button type="button" id="readNews" hidden>Relire les nouveautés de Laura</button>
 </div>
 <button id="installShortcut" hidden>Installer Beauty Club sur mon téléphone</button>
 <section id="reservation" hidden>
@@ -166,7 +208,16 @@ body:has(#clubNav:not([hidden])) h1{font-size:clamp(23px,6.6vw,32px)}
 </section>
 <section id="minePanel" hidden><div class="panel-heading"><h2>Mes rendez-vous</h2><button class="secondary" id="refreshMine">Actualiser</button></div><div id="mine" aria-live="polite"></div><p id="cancelPolicy" class="hint">Pour annuler ou modifier un rendez-vous, contacte Laura.</p></section>
 <section id="loyaltyPanel" hidden><div class="panel-heading"><h2>Ma fidélité ♡</h2><button class="secondary" id="refreshLoyalty" type="button">Actualiser</button></div><div id="loyaltyContent" aria-live="polite"></div></section>
-<div id="accountPanel" hidden><section id="installPanel" hidden><h2>Installer Beauty Club ♡</h2><p>Retrouve tes rendez-vous et ta carte de fidélité directement sur ton écran d’accueil.</p>
+<div id="accountPanel" hidden>
+<section id="birthSection" hidden>
+ <h2>Mon anniversaire ♡</h2>
+ <p id="birthDetails"></p>
+ <div id="birthEdit"><label for="birthMonth">Mon mois de naissance (facultatif)</label>
+ <select id="birthMonth"><option value="">Choisir un mois</option><option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option><option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option><option value="7">Juillet</option><option value="8">Août</option><option value="9">Septembre</option><option value="10">Octobre</option><option value="11">Novembre</option><option value="12">Décembre</option></select>
+ <p class="hint">En enregistrant ton mois, tu le partages avec Laura pour ce cadeau. Tu peux le retirer ici. L’année d’utilisation du cadeau reste enregistrée pour éviter un doublon.</p></div>
+ <div id="monthActions"><button type="button" id="monthSave">Enregistrer</button><button type="button" class="secondary" id="monthRemove" hidden>Retirer mon mois</button></div>
+ <p id="birthStatus" role="status"></p>
+</section><section id="installPanel" hidden><h2>Installer Beauty Club ♡</h2><p>Retrouve tes rendez-vous et ta carte de fidélité directement sur ton écran d’accueil.</p>
 <button type="button" id="installApp">Installer sur mon téléphone</button>
 <div id="installHelp" hidden><p><strong>Sur iPhone (Safari)</strong></p><ol class="installSteps"><li>Appuie sur le bouton de partage de Safari.</li><li>Choisis « Sur l’écran d’accueil » et active « Ouvrir comme app web » si proposé.</li><li>Appuie sur Ajouter, puis ouvre l’icône Beauty Club.</li></ol><p><strong>Sur Android (Chrome)</strong></p><p class="hint">Menu ⋮ → Installer l’application ou Ajouter à l’écran d’accueil. Si tu es dans Instagram ou Messenger, ouvre d’abord le lien dans Safari ou Chrome.</p><p class="hint">Si ton téléphone demande ton invitation au premier lancement de l’icône, copie-la ici et colle-la une seule fois dans l’application installée.</p><button class="secondary" type="button" id="copyInstallLink">Copier mon lien privé</button><p id="installStatus" role="status"></p></div></section>
 <section id="clubPush" hidden><h2>Mes rappels ♡</h2><p id="clubPushStatus" role="status" aria-live="polite"></p><button id="clubPushEnable" type="button" hidden>Activer mes rappels</button><button id="clubPushDisable" type="button" class="secondary" hidden>Désactiver mes rappels</button><p class="hint">Aucune information personnelle sur l’écran verrouillé. Les notifications ne sont pas garanties si ton appareil est indisponible.</p></section>
@@ -228,10 +279,76 @@ const dateTime=n=>new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',we
 function msg(s){$('status').textContent=s;}
 function showResult(s){msg(s);$('status').scrollIntoView?.({block:'center',behavior:'auto'});}
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
-function busy(v){locked=v||accessLost;document.querySelectorAll('button,input,select').forEach(n=>n.disabled=locked);if(!locked)updateWeekButtons();if(accessLost){$('privateLink').disabled=false;$('openPrivateLink').disabled=false;}}
+function busy(v){locked=v||accessLost;document.querySelectorAll('button,input,select').forEach(n=>{if(n.id!=='newsClose')n.disabled=locked;});if(!locked)updateWeekButtons();if(accessLost){$('privateLink').disabled=false;$('openPrivateLink').disabled=false;}}
 function updateWeekButtons(){ $('prevWeek').disabled=!$('day').value||$('day').value<=$('day').min; }
 function clearSlots(){selected=null;quoted=null;$('slots').replaceChildren();$('slotsStatus').textContent='';$('confirmBox').hidden=true;}
+let clubInfoSeq=0,clubOpenSeq=0,clubMonthSaving=false,monthEdited=false,clubInfo=null;
+function hideLetter(){
+ if($('newsLetter').open)$('newsLetter').close();
+ $('newsTitle').textContent='';$('newsBody').textContent='';
+}
+function clearClubInfo(){
+ clubInfoSeq++;clubOpenSeq++;clubInfo=null;monthEdited=false;
+ hideLetter();$('birthdayCard').hidden=true;$('readNews').hidden=true;$('birthSection').hidden=true;
+ $('birthMonth').value='';$('birthStatus').textContent='';$('birthDetails').textContent='';
+}
+function showLetter(){
+ const n=clubInfo?.news;
+ if(!n||accessLost||document.visibilityState==='hidden')return;
+ $('newsTitle').textContent=n.title;$('newsBody').textContent=n.body;
+ if(!$('newsLetter').open)$('newsLetter').showModal();
+}
+$('newsClose').onclick=hideLetter;
+$('readNews').onclick=showLetter;
+$('birthdayCard').onclick=()=>{clubScreen('navAccount');$('birthSection').scrollIntoView?.({block:'start'});};
+$('birthMonth').onchange=()=>{monthEdited=true;$('birthStatus').textContent='';};
+function displayInfo(d){
+ clubInfo=d;
+ $('readNews').hidden=!d.news;
+ if(!d.news)hideLetter();
+ $('birthSection').hidden=!d.gift&&!d.month;
+ $('birthdayCard').hidden=!d.gift||(!d.eligible&&(d.month||d.used));
+ $('birthPitch').textContent=d.eligible?'Joyeux anniversaire ♡':'Ton cadeau d’anniversaire';
+ $('birthLine').textContent=d.eligible?'Un massage des mains offert lors de ton rendez-vous ce mois-ci.':'Indique ton mois de naissance pour découvrir ton cadeau.';
+ $('birthEdit').hidden=!d.gift;
+ $('monthSave').hidden=!d.gift;
+ $('monthRemove').hidden=!d.month;
+ if(!monthEdited)$('birthMonth').value=d.month?String(d.month):'';
+ $('birthDetails').textContent=!d.gift?'Le cadeau est en pause. Tu peux retirer ton mois de naissance.':d.used?'Tu as déjà profité de ton massage cette année ♡':d.eligible?'Présente cet écran à Laura pendant ton rendez-vous ce mois-ci pour ton massage des mains offert ♡':'Laura t’offre un massage des mains lors d’un rendez-vous pendant ton mois d’anniversaire, une fois par an.';
+}
+async function refreshClubInfo(opening=false){
+ if(accessLost||!validToken(token)||clubMonthSaving||$('clubNav').hidden)return;
+ const seq=++clubInfoSeq,epoch=clubOpenSeq;
+ try{
+  const d=await call('publicClubInfo');
+  if(seq!==clubInfoSeq||epoch!==clubOpenSeq||accessLost)return;
+  displayInfo(d);
+  if(opening&&d.news)showLetter();
+ }catch{
+  if(seq===clubInfoSeq&&!accessLost){hideLetter();$('readNews').hidden=true;$('birthdayCard').hidden=true;$('birthSection').hidden=true;}
+ }
+}
+async function changeBirth(remove){
+ if(accessLost||locked||clubMonthSaving)return;
+ const month=remove?'0':$('birthMonth').value;
+ if(!month){$('birthStatus').textContent='Choisis ton mois de naissance.';return;}
+ if(remove&&!confirm('Retirer ton mois de naissance du Club ?'))return;
+ clubMonthSaving=true;clubInfoSeq++;busy(true);
+ try{
+  const d=await call('publicClubMonth',{month});monthEdited=false;displayInfo(d);
+  $('birthStatus').textContent=remove?'Mois retiré.':'Mois enregistré ♡';
+ }catch(e){if(!accessLost)$('birthStatus').textContent=e.message;}
+ finally{clubMonthSaving=false;busy(false);}
+}
+$('monthSave').onclick=()=>changeBirth(false);
+$('monthRemove').onclick=()=>changeBirth(true);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'){clubOpenSeq++;hideLetter();}
+ else if(document.visibilityState==='visible')void refreshClubInfo(true);
+});
+window.addEventListener('pageshow',e=>{if(e.persisted&&document.visibilityState==='visible')void refreshClubInfo(true);});
 function lockPrivateView(message,clearSaved=true){
+ clearClubInfo();$('clubSplash').hidden=true;
  $('clubWelcome').hidden=true;$('nextVisit').hidden=true;$('nextVisit').replaceChildren();$('clubHello').textContent='';
  sessionEpoch++;accessLost=true;if(clearSaved)forgetToken();clearPrivateHash();token='';services=[];extras=[];clearSlots();
  for(const id of ['service','extras','mine','loyaltyContent'])$(id).replaceChildren();
@@ -554,7 +671,7 @@ $('openPrivateLink').onclick=()=>{
 
 (async()=>{
  void registerClub();
- if(!validToken(token)){forgetToken();clearPrivateHash();msg('Ouvre ton lien privé de réservation reçu de Laura.');$('privateEntry').hidden=false;return;}
+ if(!validToken(token)){$('clubSplash').hidden=true;forgetToken();clearPrivateHash();msg('Ouvre ton lien privé de réservation reçu de Laura.');$('privateEntry').hidden=false;return;}
  busy(true);
  try{
   const d=await call('publicBookingCatalog');services=d.services;extras=d.extras;cancellationEnabled=d.cancellation_enabled===true;
@@ -565,12 +682,12 @@ $('openPrivateLink').onclick=()=>{
   for(const category of [...new Set(services.map(s=>s.category||'Prestations'))]){const group=el('optgroup');group.label=category;for(const s of services.filter(s=>(s.category||'Prestations')===category)){const o=el('option',s.name+' • '+money(s.price_cents)+' • '+duration(s.duration_minutes));o.value=s.id;group.append(o);}$('service').append(group);}
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
   $('clubNav').hidden=false;
-  clubScreen('navReserve',true);
+  clubScreen('navReserve',true);$('clubSplash').hidden=true;void refreshClubInfo(true);
   await loadMine();if(!accessLost)msg(remembered?'':'Ce navigateur ne permet pas de mémoriser ta connexion.');
 
   if(d.client_push_available===true&&!accessLost)await loadClubPush();
  }catch(e){msg(e.message);}
- finally{busy(false);}
+ finally{$('clubSplash').hidden=true;busy(false);}
 })();
 </script>
 </body>
