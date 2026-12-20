@@ -198,6 +198,21 @@ button.beautyChoice:after{content:'';flex:none;width:7px;height:7px;border:solid
 @media(max-width:370px){.beautyChoice,#extras label.extraCheck{font-size:14px;gap:8px;padding:11px 9px}#pickerRows{padding-inline:8px}}
 @media(max-height:460px){.pickerTop{padding:7px 14px}.pickerTop small{display:none}#pickerHeading{font-size:22px}#pickerCategories{margin-bottom:0}#beautyPicker{max-height:96vh;max-height:96dvh}}
 @media(prefers-reduced-motion:no-preference){#beautyPicker[open]{animation:revealClub .18s ease-out}}
+.artSet{margin-top:19px}
+.artSet h3{margin:0;font:650 14px/1.5 system-ui}
+.artSet>p{margin:3px 0 8px;font-size:13px;color:var(--muted)}
+.artLine{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:16px;background:white}
+.artLine[data-active=true]{border-color:#b9869b;background:#faebf0}
+.artCopy{flex:1 1 124px;min-width:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.artCopy strong{display:block;font-weight:650}
+.artCopy small{display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+.artCopy small:last-child{margin:0}.artLine[data-active=true] small:last-child{font-weight:600;color:#70374f}
+.artAdjust{display:flex;align-items:center;justify-content:space-between;margin-left:auto;gap:3px}
+.artAdjust button{border-radius:50%;padding:0;min-height:44px;width:44px;font:500 24px/1 system-ui;touch-action:manipulation}
+.artAdjust button:first-child{color:#733e55;background:#f4e3e9;border:1px solid #e6c6d3}
+.artAdjust button[aria-disabled=true]{background:#f6f0f2;color:#957d86;border-color:transparent;cursor:default}
+.artAdjust span{min-width:30px;text-align:center;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:380px){.artLine{padding:10px 8px}.artCopy{font-size:14px;flex-basis:116px}.artAdjust{gap:0}}
 </style>
 </head>
 <body>
@@ -493,6 +508,69 @@ function calculate(){
  $('quote').textContent=duration(q.duration)+' • '+money(q.price);
  return q;
 }
+function clubServiceName(name){
+ const key=String(name).trim().toLowerCase();
+ if(key==='cil à cil')return 'Pose complète cil à cil';
+ if(key==='volume russe')return 'Pose complète volume russe';
+ return name;
+}
+// Un compteur sélectionne la référence du catalogue qui couvre la quantité.
+// Pour un groupe personnalisé non reconnu, le menu complet reste disponible.
+function artCounters(items,select){
+ const tracks=['simple','complexe'].map(style=>({style,byCount:new Map(),count:0}));
+ for(const item of items){
+  const found=/^nail\s+art\s+(simple|complexe)\s*[-–—:]?\s*(\d+)(?:\s*(?:à|[-–])\s*(\d+))?\s*doigts?$/i.exec(item.name.trim());
+  if(!found)return null;
+  const track=tracks.find(t=>t.style===found[1].toLowerCase());
+  const min=Number(found[2]),max=Number(found[3]||found[2]);
+  if(min<1||max<min||max>10)return null;
+  for(let n=min;n<=max;n++){
+   if(track.byCount.has(n))return null;
+   track.byCount.set(n,item);
+  }
+ }
+ const available=tracks.filter(t=>t.byCount.size);
+ if(available.some(t=>!t.byCount.has(1)||Math.max(...t.byCount.keys())!==t.byCount.size))return null;
+ const panel=el('div');panel.className='artSet';panel.setAttribute('role','group');panel.setAttribute('aria-label','Nail art');
+ panel.append(el('h3','Nail art'),el('p',available.length>1?'Choisis un seul style et le nombre de doigts.':'Choisis le nombre de doigts.'));
+ function update(){
+  for(const t of available){
+   const n=t.count,item=t.byCount.get(n||1);
+   const price=Number(item.price_cents),minutes=Number(item.duration_minutes);
+   const value='+'+(price%100?money(price):price/100+' €')+' · +'+duration(minutes);
+   t.line.setAttribute('data-active',String(n>0));
+   t.number.textContent=String(n);
+   t.number.setAttribute('aria-label',n+(n>1?' doigts':' doigt'));
+   t.minus.setAttribute('aria-disabled',String(n===0));
+   t.plus.setAttribute('aria-disabled',String(n===t.byCount.size));
+   const counts=[...t.byCount.keys()].filter(k=>t.byCount.get(k)===item);
+   t.range.textContent=counts.length>1?Math.min(...counts)+' à '+Math.max(...counts)+' doigts':n>1?n+' doigts':'1 doigt';
+   t.detail.textContent=value;
+  }
+ }
+ for(const t of available){
+  const title='Nail art '+t.style;
+  const line=t.line=el('div');line.className='artLine';line.setAttribute('role','group');line.setAttribute('aria-label',title);
+  const copy=el('div');copy.className='artCopy';t.range=el('small');t.detail=el('small');copy.append(el('strong',title),t.range,t.detail);
+  const adjust=el('div');adjust.className='artAdjust';
+  t.number=el('span');t.number.setAttribute('role','status');t.number.setAttribute('aria-live','polite');
+  function step(delta){
+   const button=el('button',delta===1?'+':'−');button.type='button';
+   button.setAttribute('aria-label',(delta===1?'Ajouter':'Retirer')+' un doigt · '+title);
+   button.onclick=()=>{
+    const next=t.count+delta;
+    if(locked||next<0||next>t.byCount.size)return;
+    for(const other of available)other.count=other===t?next:0;
+    select.value=next?t.byCount.get(next).id:'';
+    update();select.onchange();
+   };
+   return button;
+  }
+  t.minus=step(-1);t.plus=step(1);
+  adjust.append(t.minus,t.number,t.plus);line.append(copy,adjust);panel.append(line);
+ }
+ select.hidden=true;select.value='';update();return panel;
+}
 function renderExtras(){
  clearSlots();$('extras').replaceChildren();
  const groups=new Map();
@@ -512,6 +590,10 @@ function renderExtras(){
    const option=el('option',x.name+' (+'+duration(x.duration_minutes)+', +'+money(x.price_cents)+')');option.value=x.id;select.append(option);
   }
   select.onchange=()=>{clearSlots();calculate();};
+  if(/^nail\s+art$/i.test(group.trim())){
+   const panel=artCounters(items,select);
+   if(panel){$('extras').append(select,panel);continue;}
+  }
   const trigger=el('button');trigger.hidden=true;trigger.id='extraChoice'+(++groupIndex);
   label.id=trigger.id+'Label';select.id=trigger.id+'Select';
   trigger.setAttribute('aria-labelledby',label.id+' '+trigger.id);
@@ -559,7 +641,7 @@ function drawWelcome(first,a){
  if(!a)return;
  const time=local(a.start_at).slice(11).replace(':',' h ');
  const day=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',weekday:'long',day:'numeric',month:'long'}).format(new Date(a.start_at));
- tile.append(el('small','Ton prochain rendez-vous'),el('strong',day.charAt(0).toUpperCase()+day.slice(1)+' à '+time),el('span',a.service+' · '+duration(a.duration_minutes)+' · '+money(a.price_cents)));
+ tile.append(el('small','Ton prochain rendez-vous'),el('strong',day.charAt(0).toUpperCase()+day.slice(1)+' à '+time),el('span',clubServiceName(a.service)+' · '+duration(a.duration_minutes)+' · '+money(a.price_cents)));
 }
 async function loadMine(){
  const request=++mineRequest;
@@ -578,7 +660,7 @@ async function loadMine(){
  drawWelcome(d.first_name,upcoming[0]);
  const history=d.appointments.filter(a=>!upcoming.includes(a)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
  function renderGroup(title,items){if(!items.length)return;$('mine').append(el('h3',title));for(const a of items){
-  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',a.service),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));if(cancellationEnabled&&a.status==='planned'&&Date.parse(a.start_at)>now){
+  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',clubServiceName(a.service)),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));if(cancellationEnabled&&a.status==='planned'&&Date.parse(a.start_at)>now){
     if(Date.parse(a.start_at)>=now+86400000){
       const cancel=el('button','Annuler le rendez-vous');cancel.type='button';cancel.className='secondary';cancel.onclick=()=>cancelAppointment(a.id);card.append(el('p','Annulation gratuite jusqu’à 24 h avant.'),cancel);
     }else card.append(el('p','Moins de 24 h : contacte Laura pour annuler et reporter ton rendez-vous (+5 €).'));
@@ -800,10 +882,14 @@ $('openPrivateLink').onclick=()=>{
  if(!validToken(token)){$('clubSplash').hidden=true;forgetToken();clearPrivateHash();msg('Ouvre ton lien privé de réservation reçu de Laura.');$('privateEntry').hidden=false;return;}
  busy(true);
  try{
-  const d=await call('publicBookingCatalog');services=d.services;extras=d.extras;cancellationEnabled=d.cancellation_enabled===true;
+  const d=await call('publicBookingCatalog');services=d.services.map(s=>({...s,name:clubServiceName(s.name)}));extras=d.extras;cancellationEnabled=d.cancellation_enabled===true;
   const remembered=saveToken(token);clearPrivateHash();
   $('privateEntry').hidden=true;$('logout').hidden=false;$('installPanel').hidden=standalone();
   if(cancellationEnabled)$('cancelPolicy').textContent='Annulation gratuite en ligne au moins 24 h avant. En dessous de 24 h, contacte Laura : rendez-vous de remplacement la semaine suivante selon les disponibilités, avec un supplément de 5 €. Pour modifier, contacte Laura.';
+  // Placer les poses complètes ensemble sans changer l’ordre des catégories.
+  const order=[...new Set(services.map(s=>s.category))];
+  const full=s=>Number(/^Pose complète (cil à cil|volume russe)$/i.test(s.name));
+  services.sort((a,b)=>order.indexOf(a.category)-order.indexOf(b.category)||full(b)-full(a));
   const placeholder=el('option','Choisis une prestation');placeholder.value='';$('service').append(placeholder);
   for(const category of [...new Set(services.map(s=>s.category||'Prestations'))]){const group=el('optgroup');group.label=category;for(const s of services.filter(s=>(s.category||'Prestations')===category)){const o=el('option',s.name+' • '+money(s.price_cents)+' • '+duration(s.duration_minutes));o.value=s.id;group.append(o);}$('service').append(group);}
   setupChoice($('serviceChoice'),$('service'),services,'Ma prestation');
