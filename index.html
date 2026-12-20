@@ -456,7 +456,14 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
     #newsFeedback:empty,#deskFeedback:empty{display:none}
     #giftState,#newsState{font-weight:bold;font-size:14px;color:#78384e}
     #letterPreview{max-width:92vw}
-  </style>
+  #loyaltyPanel .client-toolbar{flex-wrap:wrap;justify-content:flex-start}
+    .referral-management{border-block:1px solid #e6cbd4;margin:16px 0;padding-top:14px}
+    .referral-management p,#clientRemoval p,.stamp-hint{font-size:.9rem;line-height:1.45}
+    #clientRemoval{margin:12px 0 18px}
+    #clientRemoval summary,.remove-card summary{cursor:pointer;color:#843852;padding:12px 0;font-weight:600;min-height:44px}
+    .remove-card{margin-top:12px}
+    .remove-card button,#deleteClient{border-color:#9c405d;color:#843852}
+    </style>
 </head>
 
 <body>
@@ -1234,6 +1241,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
       }
       el('connectDrive').textContent=ready?'Reconnecter Google Drive':'Connecter Google Drive';
       el('disconnectDrive').hidden=!ready;
+      if(el('deletionDrive'))el('deletionDrive').hidden=ready;
       const quota=el('driveQuota');
       quota.hidden=true;
       if(ready && driveInfo && driveInfo.quota){
@@ -2013,7 +2021,17 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
         if(a.status==='planned'){
           const buttons=catalogNode('div',undefined,'history-actions');
           buttons.append(agendaButton('Déplacer',()=>editAgendaAppointment(a)),agendaButton('Annuler',()=>{if(confirm('Annuler ce rendez-vous ?'))agendaAction('cancelAppointment',{id:a.id,confirm:'yes'});}));
-          if(Date.parse(a.start_at)<=Date.now())buttons.append(agendaButton('Terminer',()=>{if(confirm('Enregistrer ce rendez-vous dans l’historique de la cliente ?'))agendaAction('completeAppointment',{id:a.id,confirm:'yes'});},true));
+          if(Date.parse(a.start_at)<=Date.now()){
+            const payment=catalogNode('div',undefined,'history-actions');payment.hidden=true;
+            const finish=paid=>{
+              const note=paid?'Confirmer le paiement ? Si c’est sa première prestation payante, sa marraine recevra une réduction de 30 % une seule fois.':'Terminer sans paiement et sans crédit de parrainage ?';
+              if(confirm(note))return agendaAction('completeAppointment',{id:a.id,confirm:'yes',paid:paid?'yes':'no'});
+            };
+            const done=agendaButton('Terminer',()=>{done.hidden=true;payment.hidden=false;},true);
+            if(Number(a.price_cents)>0)payment.append(agendaButton('Terminée et payée',()=>finish(true),true));
+            payment.append(agendaButton('Terminer sans paiement',()=>finish(false)),agendaButton('Retour',()=>{payment.hidden=true;done.hidden=false;}));
+            buttons.append(done,payment);
+          }
           card.append(buttons);
         }
         (a.status==='cancelled'?cancelled:list).append(card);
@@ -2093,8 +2111,8 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
     async function agendaAction(action,values){
       if(!connected||pending||!agendaReady)return;
       setPending(true);agendaMessage('Enregistrement…');
-      let saved=false;
-      try{await api(action,values);saved=true;}
+      let saved=false,rewardPending=false;
+      try{const result=await api(action,values);saved=true;rewardPending=!!result.rewardPending;}
       catch(e){if(connected)agendaMessage((e.message||'Modification impossible.')+' Actualise avant de réessayer.');}
       finally{setPending(false);}
       if(saved&&connected){
@@ -2104,6 +2122,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
           if(monthView||day<first||day>=addDays(first,7))el('agendaDate').value=day;
         }
         await loadAgenda();
+        if(rewardPending&&connected)alert('Prestation enregistrée. Le crédit de parrainage n’a pas pu être confirmé. Vérifie la carte de la marraine dans Fidélité avant de débloquer une réduction.');
       }
     }
     el('openingStart').onchange=()=>{
@@ -2345,25 +2364,47 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
         }
         const stamps=catalogNode('div',undefined,'loyalty-stamps');
         for(let i=1;i<=9;i++){const stamp=catalogNode('span',i<=c.visits?'♡':String(i),i<=c.visits?'filled':'');stamps.append(stamp);}
-        box.append(stamps,catalogNode('p',c.visits+'/9 tampons • '+c.rewards+' réduction(s) parrainage'));
+        box.append(stamps,catalogNode('p',c.visits+'/9 tampons'));
         if(c.visits>=9)box.append(catalogNode('strong','Récompense de 10 € disponible ♡'));
         const actions=catalogNode('div',undefined,'client-toolbar');
         const add=(name,kind,available)=>{if(!available)return;actions.append(catalogButton(name,()=>{
-          if((kind==='loyalty'||kind==='referral')&&!confirm('Utiliser cette récompense pour '+c.name+' ?'))return;
+          if(kind==='loyalty'&&!confirm('Utiliser les 10 € de '+c.name+' et remettre les tampons à zéro ?'))return;
+          if(kind==='visit'&&!confirm('Confirmer une prestation payée pour '+c.name+' et ajouter un tampon ? Sa première prestation payée débloque les 30 % de sa marraine.'))return;
           return loyaltyMutate('loyaltyAction',{card_id:c.id,kind,visits:c.visits,rewards:c.rewards},'Carte mise à jour ♡');
         }));};
-        add('+ Tampon','visit',c.visits<9);add('Retirer un tampon','remove',c.visits>0);add('Utiliser les 10 €','loyalty',c.visits>=9);add('Utiliser un parrainage','referral',c.rewards>0&&c.visits<9);
+        add('+ Tampon','visit',c.visits<9);add('Retirer un tampon','remove',c.visits>0);add('Utiliser les 10 €','loyalty',c.visits>=9);
         actions.append(catalogButton('Copier sa carte',async()=>{
           const url=CARD_URL+encodeURIComponent(c.id);
           try{await navigator.clipboard.writeText(url);el('loyaltyStatus').textContent='Lien de la carte copié ♡';}
           catch{const input=catalogNode('input');input.readOnly=true;input.value=url;box.append(input);input.focus();input.select();}
         }));box.append(actions);
+        const referral=catalogNode('div',undefined,'referral-management');
+        referral.append(catalogNode('strong','Parrainage · 30 %'),catalogNode('p',c.rewards===0?'Aucune réduction disponible':c.rewards===1?'1 réduction disponible':c.rewards+' réductions disponibles'));
+        const tools=catalogNode('div',undefined,'client-toolbar');
+        function reward(title,kind,prompt,message){
+          tools.append(catalogButton(title,()=>{
+            if(!confirm(c.name+' — '+prompt))return;
+            return loyaltyMutate('loyaltyAction',{card_id:c.id,kind,visits:c.visits,rewards:c.rewards},message);
+          }));
+        }
+        reward('Débloquer 30 %','give30','Ajouter une réduction de 30 % sans changer les tampons ? Le crédit automatique reste actif pour les futures premières prestations payantes.','Réduction ajoutée ♡');
+        if(c.rewards>0){
+          if(c.visits<9)reward('Utiliser 30 %','referral','Confirmer que tu as appliqué les 30 % à l’encaissement ? Une réduction sera consommée et un tampon ajouté.','Réduction utilisée et tampon ajouté ♡');
+          else referral.append(catalogNode('p','Utilise d’abord la remise de 10 €. Tes 30 % restent disponibles pour la visite suivante.'));
+          reward('Retirer 30 %','take30','Retirer une réduction sans ajouter de tampon ?','Réduction retirée.');
+        }
+        referral.append(tools);box.append(referral);
         if(c.pro_client_id){
           box.append(catalogNode('p',c.booking_linked?'Un lien de réservation est associé à cette carte.':'Aucun lien de réservation associé.'));
           const entry=catalogNode('input');entry.type='url';entry.placeholder='Colle le lien privé de réservation';entry.setAttribute('aria-label','Lien privé de réservation');
           box.append(entry,catalogButton('Associer le lien de réservation',()=>{if(!entry.value.trim())return;return loyaltyMutate('loyaltyAttachBooking',{card_id:c.id,client_id:c.pro_client_id,url:entry.value.trim()},'Lien de réservation associé ♡');}));
         }
-        root.append(box);
+        const removal=catalogNode('details',undefined,'remove-card');
+        removal.append(catalogNode('summary','Supprimer la carte de fidélité'),catalogNode('p','Sa fiche cliente et ses rendez-vous seront conservés.'),catalogButton('Supprimer la carte',()=>{
+          if(!confirm('Supprimer définitivement la carte de '+c.name+' avec ses '+c.visits+' tampon(s) et ses '+c.rewards+' réduction(s) ? La fiche cliente et les rendez-vous seront conservés.'))return;
+          return loyaltyMutate('loyaltyAction',{card_id:c.id,kind:'delete',confirm:'yes',visits:c.visits,rewards:c.rewards},'Carte supprimée. La fiche cliente est conservée.');
+        }));
+        box.append(removal);root.append(box);
       }
       if(!matches.length)root.append(catalogNode('p',loyaltyClient?'Aucune carte à associer. Tu peux en créer une.':'Aucune carte trouvée.'));
     }
@@ -2576,6 +2617,12 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
       d.hidden = false;
       d.innerHTML = `<div class="client-toolbar"><button class="secondary" id="backClients">‹ Clientes</button></div>
         <h2 id="detailName"></h2><p id="detailService"></p>
+        <details id="clientRemoval"><summary>Supprimer la fiche cliente</summary>
+          <p>La fiche, son historique et l’accès privé au Club seront supprimés. Sa carte restera dans Fidélité.</p>
+          <button type="button" class="secondary" id="deletionDrive">Connecter Google Drive</button>
+          <button type="button" class="secondary" id="deleteClient">Supprimer la fiche</button>
+          <p id="deletionStatus" role="status"></p><div id="deletePlanned" hidden></div>
+        </details>
         <div class="client-block" id="detailLoyaltyBlock"><h3>Fidélité ♡</h3><div id="detailLoyaltySummary" role="status">Chargement de la carte…</div><button class="primary" id="openDetailLoyalty">Gérer sa carte de fidélité</button></div>
         <div class="client-block" id="detailHistoryBlock">
           <h3>Historique des prestations</h3>
@@ -2608,13 +2655,16 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
           <button type="button" class="primary" id="uploadPhoto">Enregistrer la photo</button>
           <p id="photoStatus" role="status" aria-live="polite"></p>
         </div>
-        <div class="client-block" id="detailEditBlock"><h3>Modifier la fiche</h3><label for="editName">Nom</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p><button class="secondary" id="deleteClient">Supprimer la fiche</button><div id="deletePlanned" hidden></div></div>`;
+        <div class="client-block" id="detailEditBlock"><h3>Modifier la fiche</h3><label for="editName">Nom</label><input id="editName" maxlength="60" required><label for="editService">Prestation habituelle</label><select id="editService"><option>Ongles</option><option>Cils</option><option>Ongles et cils</option></select><button class="primary" id="saveClient" style="margin-top:10px">Enregistrer la fiche</button><p id="editStatus" role="status"></p></div>`;
       el('detailName').textContent = c.name;
       el('detailService').textContent = c.service;
       el('editName').value = c.name;
       el('editService').value = c.service;
       el('backClients').textContent='‹ Liste des clientes';
       el('backClients').onclick = ()=>showClients(clientToolMode);
+      el('clientRemoval').hidden=clientToolMode!=='clients';
+      el('deletionDrive').onclick=connectGoogleDrive;
+      el('deletionDrive').hidden=driveReady();
       el('detailLoyaltyBlock').hidden=clientToolMode!=='clients';
       el('openDetailLoyalty').onclick=()=>showLoyalty(id);
       if(clientToolMode==='clients')void (async()=>{
@@ -2824,8 +2874,8 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
           row.append(catalogNode('strong',when),catalogNode('p',ap.service),catalogButton('Annuler ce rendez-vous',async()=>{
             if(pending||selected!==id||!confirm('Annuler ce rendez-vous de '+c.name+' le '+when+' ?'))return;
             setPending(true);
-            try{await api('cancelAppointment',{id:ap.id,confirm:'yes'});await showPlannedForDeletion();el('editStatus').textContent='Rendez-vous annulé. Tu peux réessayer la suppression.';}
-            catch(e){if(connected)el('editStatus').textContent=e.message||'Annulation impossible.';}
+            try{await api('cancelAppointment',{id:ap.id,confirm:'yes'});await showPlannedForDeletion();el('deletionStatus').textContent='Rendez-vous annulé. Tu peux réessayer la suppression.';}
+            catch(e){if(connected)el('deletionStatus').textContent=e.message||'Annulation impossible.';}
             finally{setPending(false);}
           }));root.append(row);
         }
@@ -2834,17 +2884,17 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
       el('deleteClient').onclick=async()=>{
         if(pending)return;
         setPending(true);let blocked=true;
-        try{blocked=await showPlannedForDeletion();if(blocked)el('editStatus').textContent='Rendez-vous à traiter avant la suppression.';}
-        catch(e){if(connected)el('editStatus').textContent=e.message||'Vérification impossible.';}
+        try{blocked=await showPlannedForDeletion();if(blocked)el('deletionStatus').textContent='Rendez-vous à traiter avant la suppression.';}
+        catch(e){if(connected)el('deletionStatus').textContent=e.message||'Vérification impossible.';}
         finally{setPending(false);}
         if(blocked||!connected||selected!==id)return;
-        if(!driveReady()){el('editStatus').textContent='Connecte Google Drive avant de supprimer définitivement la fiche, pour vérifier les photos associées.';return;}
+        if(!driveReady()){el('deletionStatus').textContent='Connecte Google Drive avant de supprimer définitivement la fiche, pour vérifier les photos associées.';return;}
         if(!confirm('Supprimer définitivement la fiche de '+c.name+' et son historique ? Sa carte de fidélité reste indépendante.'))return;
-        setPending(true);let deleted=false;
-        try{await driveApi('deleteClient',{id,confirm:'yes'});clients=clients.filter(x=>x.id!==id);releasePhotoUrls();deleted=true;}
-        catch(e){if(connected){el('editStatus').textContent=e.message||'Suppression impossible.';try{await showPlannedForDeletion();}catch{}}}
+        setPending(true);let deleted=false,detachPending=false;
+        try{const result=await driveApi('deleteClient',{id,confirm:'yes'});detachPending=!!result.detachPending;clients=clients.filter(x=>x.id!==id);releasePhotoUrls();deleted=true;}
+        catch(e){if(connected){el('deletionStatus').textContent=e.message||'Suppression impossible.';try{await showPlannedForDeletion();}catch{}}}
         finally{setPending(false);}
-        if(deleted&&connected){await showClients();if(connected)el('clientListStatus').textContent='Fiche supprimée ♡';}
+        if(deleted&&connected){await showClients();if(connected)el('clientListStatus').textContent=detachPending?'Fiche supprimée. Vérifie l’association de la carte dans Fidélité.':'Fiche supprimée. La carte de fidélité est conservée.';}
       };
       let currentPhotoPrestation='';
       let photoList=[];
