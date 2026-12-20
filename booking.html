@@ -198,7 +198,7 @@ button.beautyChoice:after{content:'';flex:none;width:7px;height:7px;border:solid
 @media(max-width:370px){.beautyChoice,#extras label.extraCheck{font-size:14px;gap:8px;padding:11px 9px}#pickerRows{padding-inline:8px}}
 @media(max-height:460px){.pickerTop{padding:7px 14px}.pickerTop small{display:none}#pickerHeading{font-size:22px}#pickerCategories{margin-bottom:0}#beautyPicker{max-height:96vh;max-height:96dvh}}
 @media(prefers-reduced-motion:no-preference){#beautyPicker[open]{animation:revealClub .18s ease-out}}
-.artSet{margin-top:19px}
+.artSet{margin-top:16px}
 .artSet h3{margin:0;font:650 14px/1.5 system-ui}
 .artSet>p{margin:3px 0 8px;font-size:13px;color:var(--muted)}
 .artLine{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:16px;background:white}
@@ -213,6 +213,7 @@ button.beautyChoice:after{content:'';flex:none;width:7px;height:7px;border:solid
 .artAdjust button[aria-disabled=true]{background:#f6f0f2;color:#957d86;border-color:transparent;cursor:default}
 .artAdjust span{min-width:30px;text-align:center;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:380px){.artLine{padding:10px 8px}.artCopy{font-size:14px;flex-basis:116px}.artAdjust{gap:0}}
+#joinPanel button{width:100%}#joinPanel .hint{margin:14px 0 18px}#joinStatus{color:#74304d}#joinExisting{margin-top:5px}
 </style>
 </head>
 <body>
@@ -235,6 +236,18 @@ button.beautyChoice:after{content:'';flex:none;width:7px;height:7px;border:solid
 <main>
 <header><div class="monogram"><span>LB</span></div><h1>Laura Beauty Club</h1><p>Nails &amp; Lashes</p></header>
 <p id="status" role="status" aria-live="polite">Connexion…</p>
+<section id="joinPanel" hidden>
+ <h2>Une amie t’invite ♡</h2>
+ <p>Crée ton espace pour prendre rendez-vous et retrouver ta carte de fidélité. Le code de ton amie est déjà ajouté.</p>
+ <form id="joinForm">
+  <label for="joinName">Prénom et nom</label>
+  <input id="joinName" autocomplete="name" maxlength="60" required placeholder="Ton prénom et ton nom">
+  <p class="hint">Ton accès personnel sera mémorisé sur ce téléphone. Ta marraine recevra une réduction de 30 % après ta première prestation payante.</p>
+  <button type="submit" id="joinSubmit">Rejoindre le Club et réserver</button>
+  <p id="joinStatus" role="status"></p>
+ </form>
+ <button type="button" class="secondary" id="joinExisting">J’ai déjà mon lien privé</button>
+</section>
 <section id="privateEntry" hidden><h2>Mon invitation</h2><p>Colle le lien privé que Laura t’a envoyé. Sur ton appareil personnel, ta connexion sera mémorisée : tu n’auras plus à le rechercher à chaque ouverture.</p><label for="privateLink">Lien privé</label><input id="privateLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><p><button id="openPrivateLink" type="button">Ouvrir mon espace</button></p></section>
 <nav id="clubNav" hidden aria-label="Mon espace"><button type="button" id="navReserve"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M12 13v5 M9.5 15.5h5"/></svg>Réserver</button><button type="button" id="navMine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 .01 0 M12 7v5l4 2"/></svg>Mes RDV</button><button type="button" id="navPoses"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 7a1 1 0 1 0 .01 0"/></svg>Mes poses</button><button type="button" id="navLoyalty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21S2 15 2 8a5.4 5.4 0 0 1 10-2 5.4 5.4 0 0 1 10 2c0 7-10 13-10 13Z"/></svg>Fidélité</button><button type="button" id="navAccount"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4 4 0 1 0 .01 0 M4 21a8 7 0 0 1 16 0"/></svg>Compte</button></nav>
 <section id="poses" hidden><div class="panel-heading"><h2>Mes poses ♡</h2><button class="secondary" id="refreshPoses">Actualiser</button></div>
@@ -516,10 +529,10 @@ function clubServiceName(name){
 }
 // Un compteur sélectionne la référence du catalogue qui couvre la quantité.
 // Pour un groupe personnalisé non reconnu, le menu complet reste disponible.
-function artCounters(items,select){
- const tracks=['simple','complexe'].map(style=>({style,byCount:new Map(),count:0}));
+function artCounters(items,select,french){
+ const tracks=(french?['french']:['simple','complexe']).map(style=>({style,byCount:new Map(),count:0}));
  for(const item of items){
-  const found=/^nail\s+art\s+(simple|complexe)\s*[-–—:]?\s*(\d+)(?:\s*(?:à|[-–])\s*(\d+))?\s*doigts?$/i.exec(item.name.trim());
+  const found=french?/^(french)\s*[-–—:]?\s*(\d+)\s*doigts?$/i.exec(item.name.trim()):/^nail\s+art\s+(simple|complexe)\s*[-–—:]?\s*(\d+)(?:\s*(?:à|[-–])\s*(\d+))?\s*doigts?$/i.exec(item.name.trim());
   if(!found)return null;
   const track=tracks.find(t=>t.style===found[1].toLowerCase());
   const min=Number(found[2]),max=Number(found[3]||found[2]);
@@ -531,8 +544,8 @@ function artCounters(items,select){
  }
  const available=tracks.filter(t=>t.byCount.size);
  if(available.some(t=>!t.byCount.has(1)||Math.max(...t.byCount.keys())!==t.byCount.size))return null;
- const panel=el('div');panel.className='artSet';panel.setAttribute('role','group');panel.setAttribute('aria-label','Nail art');
- panel.append(el('h3','Nail art'),el('p',available.length>1?'Choisis un seul style et le nombre de doigts.':'Choisis le nombre de doigts.'));
+ const panel=el('div');panel.className='artSet';panel.setAttribute('role','group');panel.setAttribute('aria-label',french?'French':'Nail art');
+ if(!french)panel.append(el('h3','Nail art'),el('p',available.length>1?'Choisis un seul style et le nombre de doigts.':'Choisis le nombre de doigts.'));
  function update(){
   for(const t of available){
    const n=t.count,item=t.byCount.get(n||1);
@@ -544,12 +557,12 @@ function artCounters(items,select){
    t.minus.setAttribute('aria-disabled',String(n===0));
    t.plus.setAttribute('aria-disabled',String(n===t.byCount.size));
    const counts=[...t.byCount.keys()].filter(k=>t.byCount.get(k)===item);
-   t.range.textContent=counts.length>1?Math.min(...counts)+' à '+Math.max(...counts)+' doigts':n>1?n+' doigts':'1 doigt';
+   t.range.textContent=!n&&counts.length===1?'Pour 1 doigt':counts.length>1?Math.min(...counts)+' à '+Math.max(...counts)+' doigts':n>1?n+' doigts':'1 doigt';
    t.detail.textContent=value;
   }
  }
  for(const t of available){
-  const title='Nail art '+t.style;
+  const title=french?'French':'Nail art '+t.style;
   const line=t.line=el('div');line.className='artLine';line.setAttribute('role','group');line.setAttribute('aria-label',title);
   const copy=el('div');copy.className='artCopy';t.range=el('small');t.detail=el('small');copy.append(el('strong',title),t.range,t.detail);
   const adjust=el('div');adjust.className='artAdjust';
@@ -590,8 +603,8 @@ function renderExtras(){
    const option=el('option',x.name+' (+'+duration(x.duration_minutes)+', +'+money(x.price_cents)+')');option.value=x.id;select.append(option);
   }
   select.onchange=()=>{clearSlots();calculate();};
-  if(/^nail\s+art$/i.test(group.trim())){
-   const panel=artCounters(items,select);
+  if(/^(nail\s+art|french)$/i.test(group.trim())){
+   const panel=artCounters(items,select,/^french$/i.test(group.trim()));
    if(panel){$('extras').append(select,panel);continue;}
   }
   const trigger=el('button');trigger.hidden=true;trigger.id='extraChoice'+(++groupIndex);
@@ -757,7 +770,7 @@ function renderReferral(box,code,rewards,visits){
  if(typeof code!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(code)){
    box.append(el('p','Ton code est indisponible. Demande à Laura de vérifier ta carte.'));return;
  }
- const url='https://script.google.com/macros/s/AKfycbzcPBSFSoGOjtwMgDS7LsXxLN5-021bScVqsMnmq1ezKE5OCOXrmQXlrNmKrBX_LAaw/exec?r='+code;
+ const url=location.origin+location.pathname+'#r='+code;
  const value=el('code',code);value.className='referralCode';
  const actions=el('div');actions.className='refActions';
  const notice=el('p');notice.className='hint refNotice';notice.setAttribute('role','status');
@@ -770,7 +783,7 @@ function renderReferral(box,code,rewards,visits){
  const copyLink=()=>copy(url,'Lien de parrainage copié ♡');
  if(typeof navigator!=='undefined'&&typeof navigator.share==='function')button('Partager mon lien',async()=>{
    if(accessLost)return;
-   try{await navigator.share({title:'Laura Beauty Club',text:'Je te parraine chez Laura Beauty ♡ Crée ta carte avec ce lien, mon code est déjà rempli.',url});}
+   try{await navigator.share({title:'Laura Beauty Club',text:'Je te parraine chez Laura Beauty ♡ Crée ton espace et réserve directement. Mon code est déjà ajouté.',url});}
    catch(e){if(e.name!=='AbortError')await copyLink();}
  });
  button('Copier le lien',copyLink,actions.children.length>0);
@@ -877,8 +890,42 @@ $('openPrivateLink').onclick=()=>{
   }catch{msg('Ce lien ne correspond pas à ton invitation Beauty Club.');}
 };
 
-(async()=>{
+const referralCode=fragment.get('r');
+const isReferral=typeof referralCode==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(referralCode);
+let joinKey='';
+$('joinExisting').onclick=()=>{
+ if(locked)return;
+ $('joinPanel').hidden=true;$('privateEntry').hidden=false;clearPrivateHash();msg('');
+};
+$('joinForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(locked||!isReferral||validToken(token)||accessLost)return;
+ const name=$('joinName').value.trim(),notice=$('joinStatus');
+ if(!name||name.length>60||/^[=+@-]/.test(name)){notice.textContent='Vérifie ton prénom et ton nom.';return;}
+ if(validToken(savedToken())){notice.textContent='Un espace est déjà connecté. Ferme puis rouvre le Club.';return;}
+ busy(true);notice.textContent='Création de ton espace…';
+ const key='lb-join-'+referralCode;
+ try{
+  try{joinKey=sessionStorage.getItem(key)||joinKey;}catch{}
+  if(!validToken(joinKey))joinKey=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+  try{sessionStorage.setItem(key,joinKey);}catch{}
+  const response=await fetch(API,{method:'POST',body:new URLSearchParams({action:'publicClubJoin',name,ref:referralCode,joinKey}),credentials:'omit',cache:'no-store',redirect:'error'});
+  const data=await response.json();
+  if(!response.ok||data.status!=='ok'||!validToken(data.token)){
+    notice.textContent=data.message||'Inscription indisponible. Réessaie dans un instant.';return;
+  }
+  token=data.token;saveToken(token);joinKey='';
+  try{sessionStorage.removeItem(key);}catch{}
+  $('joinName').value='';$('joinPanel').hidden=true;clearPrivateHash();msg('');
+ }catch{notice.textContent='Connexion interrompue. Réessaie ici pour retrouver ton inscription.';return;}
+ finally{busy(false);}
+ await startClub();
+};
+async function startClub(){
  void registerClub();
+ if(!validToken(token)&&isReferral&&!fragment.has('t')){
+   $('clubSplash').hidden=true;$('joinPanel').hidden=false;msg('');return;
+ }
  if(!validToken(token)){$('clubSplash').hidden=true;forgetToken();clearPrivateHash();msg('Ouvre ton lien privé de réservation reçu de Laura.');$('privateEntry').hidden=false;return;}
  busy(true);
  try{
@@ -897,12 +944,13 @@ $('openPrivateLink').onclick=()=>{
   $('day').value=local(Date.now()).slice(0,10);$('day').min=$('day').value;
   $('clubNav').hidden=false;
   clubScreen('navReserve',true);$('clubSplash').hidden=true;void refreshClubInfo(true);
-  await loadMine();if(!accessLost)msg(remembered?'':'Ce navigateur ne permet pas de mémoriser ta connexion.');
+  await loadMine();if(!accessLost)msg(remembered?'':'Accès temporaire. Dans Compte, copie ton lien privé avant de quitter le Club.');
 
   if(d.client_push_available===true&&!accessLost)await loadClubPush();
  }catch(e){msg(e.message);}
  finally{$('clubSplash').hidden=true;busy(false);}
-})();
+}
+void startClub();
 </script>
 </body>
 </html>
