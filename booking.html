@@ -766,6 +766,7 @@ $('installShortcut').onclick=()=>{clubScreen('navAccount');$('installApp').click
 function renderReferral(box,code,rewards,visits){
  box.append(el('h3','Mon parrainage'),el('strong',rewards===0?'Aucune réduction disponible':rewards===1?'1 réduction de 30 % disponible':rewards+' réductions de 30 % disponibles'));
  box.append(el('p','Partage ton lien avec une amie. Dès qu’elle s’inscrit avec ton code et effectue sa première prestation payante, tu gagnes 30 % sur une prochaine prestation d’ongles ou de cils.'));
+ box.append(el('p','Pour profiter de ta réduction de parrainage, pense à me demander de déduire les 30 % avant de régler ta prestation ♡'));
  const note=el('p','Parrainages illimités. Une seule marraine par nouvelle cliente. Remises non cumulables. Les 10 € de fidélité sont utilisés en priorité.');note.className='hint';box.append(note);
  if(typeof code!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(code)){
    box.append(el('p','Ton code est indisponible. Demande à Laura de vérifier ta carte.'));return;
