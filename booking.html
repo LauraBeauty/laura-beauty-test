@@ -54,6 +54,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 #extras input{width:20px;height:20px;min-height:0;flex-shrink:0;accent-color:var(--rose);margin-top:3px}
 #quote{background:#f5e8ec;border-radius:14px;padding:15px;text-align:center;font-size:18px;font-weight:650;margin-top:18px}
 #quote:empty{display:none}
+#perk30{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff}
+#perk30 label{display:flex;align-items:center;gap:12px;margin:0;cursor:pointer;min-height:44px;font-weight:650;color:var(--rose)}
+#perk30 input{flex:0 0 22px;width:22px;height:22px;min-height:0;margin:0;padding:0;accent-color:var(--rose)}
+#perk30 .hint{margin:4px 0 0}
+#perk30:has(:checked){background:#fcf1f4;border-color:var(--rose)}
+#perk30:not([hidden])+#quote{margin-top:8px}
+#quote small{display:block;color:var(--muted);font-size:14px;font-weight:450;margin-bottom:4px}
+#quote strong{display:block;color:var(--rose);font-size:21px}
 .weeknav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .weeknav button{font-size:13px;padding:9px}
 .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(73px,1fr));gap:8px;margin:10px 0 18px}
@@ -268,6 +276,10 @@ button.beautyChoice:after{content:'';flex:none;width:7px;height:7px;border:solid
 <select id="service"></select>
 <button id="serviceChoice" type="button" aria-labelledby="serviceLabel serviceChoice" hidden></button>
 <div id="extras"></div>
+<div id="perk30" hidden>
+ <label for="use30"><input type="checkbox" id="use30" autocomplete="off" aria-describedby="perkHint">Utiliser mes 30 %</label>
+ <p class="hint" id="perkHint">Remise de parrainage sur la prestation et ses suppléments. Elle sera réservée à la confirmation.</p>
+</div>
 <p id="quote" aria-live="polite"></p>
 <label for="day">À partir du</label><input id="day" type="date">
 <div class="weeknav"><button type="button" class="secondary" id="prevWeek">‹ 7 jours avant</button><button type="button" class="secondary" id="nextWeek">7 jours après ›</button></div>
@@ -421,7 +433,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.visibilityState=
 function lockPrivateView(message,clearSaved=true){
  clearClubInfo();$('clubSplash').hidden=true;
  $('clubWelcome').hidden=true;$('nextVisit').hidden=true;$('nextVisit').replaceChildren();$('clubHello').textContent='';
- sessionEpoch++;accessLost=true;if(clearSaved)forgetToken();clearPrivateHash();token='';services=[];extras=[];clearSlots();
+ resetPerk();sessionEpoch++;accessLost=true;if(clearSaved)forgetToken();clearPrivateHash();token='';services=[];extras=[];clearSlots();
  resetPicker();$('serviceChoice').replaceChildren();$('serviceChoice').onclick=null;
  for(const id of ['service','extras','mine','loyaltyContent'])$(id).replaceChildren();
  for(const id of ['quote','selection','installStatus','clubPushStatus'])$(id).textContent='';
@@ -514,11 +526,39 @@ function setupChoice(button,select,items,title,extra=false){
  };
 }
 function choices(){const root=$('extras');return [...root.querySelectorAll('input:checked'),...root.querySelectorAll('select')].map(e=>e.value).filter(Boolean);}
+let available30=false,perkSeq=0;
+function net30(q){
+ return q.price-($('use30').checked&&available30?Math.round(q.price*30/100):0);
+}
+function displayPrice(q){
+ const box=$('quote'),net=net30(q);
+ $('perk30').hidden=!available30||q.price<=0;
+ box.textContent=duration(q.duration)+' • '+money(q.price);
+ if(net!==q.price){
+   const line=el('small');line.append(el('s',money(q.price)),' · Parrainage −30 %');
+   box.replaceChildren(line,el('strong','À payer · '+money(net)),el('small',duration(q.duration)+' · Tu économises '+money(q.price-net)));
+ }
+ if(selected&&quoted)$('selection').textContent=dateTime(selected)+' • '+duration(quoted.duration)+' • '+money(net30(quoted));
+}
+function resetPerk(){
+ ++perkSeq;available30=false;$('use30').checked=false;$('perk30').hidden=true;
+}
+async function refreshPerk(){
+ const n=++perkSeq;
+ try{
+  const c=await call('publicBookingLoyalty');
+  if(n!==perkSeq||accessLost)return;
+  available30=c.can_use_30===true&&c.linked===true&&c.visits<9&&c.rewards>0;
+ }catch{if(n!==perkSeq||accessLost)return;available30=false;}
+ if(!available30&&$('use30').checked){$('use30').checked=false;clearSlots();msg('Remise indisponible. Vérifie le prix avant de réserver.');}
+ if(quoted)displayPrice(quoted);else calculate();
+}
+$('use30').onchange=()=>{if(!available30)$('use30').checked=false;if(quoted)displayPrice(quoted);else calculate();};
 function calculate(){
- const s=services.find(s=>s.id===$('service').value);if(!s){$('quote').textContent='';return null;}
+ const s=services.find(s=>s.id===$('service').value);if(!s){$('perk30').hidden=true;$('quote').textContent='';return null;}
  const ids=choices(), xs=extras.filter(x=>ids.includes(x.id));
  const q={duration:Number(s.duration_minutes)+xs.reduce((n,x)=>n+Number(x.duration_minutes),0),price:Number(s.price_cents)+xs.reduce((n,x)=>n+Number(x.price_cents),0)};
- $('quote').textContent=duration(q.duration)+' • '+money(q.price);
+ displayPrice(q);
  return q;
 }
 function clubServiceName(name){
@@ -585,6 +625,7 @@ function artCounters(items,select,french){
  select.hidden=true;select.value='';update();return panel;
 }
 function renderExtras(){
+ $('use30').checked=false;
  clearSlots();$('extras').replaceChildren();
  const groups=new Map();
  for(const x of extras.filter(x=>x.service_id===$('service').value)){
@@ -624,7 +665,7 @@ async function loadSlots(){
   const day=$('day').value;
   const data=await call('publicBookingSlots',{service_id:$('service').value,extra_ids:JSON.stringify(choices()),from:midnight(day),to:midnight(addDays(day,7))});
   quoted={duration:data.duration_minutes,price:data.price_cents};
-  $('quote').textContent=duration(quoted.duration)+' • '+money(quoted.price);
+  displayPrice(quoted);
   const preferred=new Set(data.preferred||[]);
   if(data.slots.some(stamp=>preferred.has(stamp))){
    const legend=el('p','* Heure préférée par Laura');legend.className='prefLegend';$('slots').append(legend);
@@ -639,7 +680,7 @@ async function loadSlots(){
    }
    const b=el('button',local(stamp).slice(11));b.type='button';b.className='slot';b.setAttribute('aria-pressed','false');
    if(preferred.has(stamp)){b.classList.add('preferred');b.setAttribute('aria-label',b.textContent+', heure préférée par Laura');b.textContent+=' *';}
-   b.onclick=()=>{if(locked)return;selected=stamp;document.querySelectorAll('.slot').forEach(n=>{n.classList.toggle('selected',n===b);n.setAttribute('aria-pressed',String(n===b));});$('selection').textContent=dateTime(stamp)+' • '+duration(quoted.duration)+' • '+money(quoted.price);$('confirmBox').hidden=false;};
+   b.onclick=()=>{if(locked)return;selected=stamp;document.querySelectorAll('.slot').forEach(n=>{n.classList.toggle('selected',n===b);n.setAttribute('aria-pressed',String(n===b));});$('selection').textContent=dateTime(stamp)+' • '+duration(quoted.duration)+' • '+money(net30(quoted));$('confirmBox').hidden=false;};
    row.append(b);
   }
   $('slotsStatus').textContent=data.slots.length?'Choisis un créneau disponible.':'Aucun créneau disponible sur ces sept jours. Essaie la semaine suivante.';
@@ -673,7 +714,7 @@ async function loadMine(){
  drawWelcome(d.first_name,upcoming[0]);
  const history=d.appointments.filter(a=>!upcoming.includes(a)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at));
  function renderGroup(title,items){if(!items.length)return;$('mine').append(el('h3',title));for(const a of items){
-  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',clubServiceName(a.service)),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));if(cancellationEnabled&&a.status==='planned'&&Date.parse(a.start_at)>now){
+  const card=el('div');card.className='appointment';card.setAttribute('data-status',a.status);card.append(el('strong',clubServiceName(a.service)),el('p',dateTime(a.start_at)+' • '+duration(a.duration_minutes)+' • '+money(a.price_cents)));if(Array.isArray(a.extras)&&a.extras.length)card.append(el('p',a.extras.map(x=>x.name.startsWith('Parrainage −30 %')?x.name:'+ '+x.name).join(' • ')));card.append(el('small',({planned:'Confirmé',completed:'Terminé',cancelled:'Annulé'})[a.status]||a.status));if(cancellationEnabled&&a.status==='planned'&&Date.parse(a.start_at)>now){
     if(Date.parse(a.start_at)>=now+86400000){
       const cancel=el('button','Annuler le rendez-vous');cancel.type='button';cancel.className='secondary';cancel.onclick=()=>cancelAppointment(a.id);card.append(el('p','Annulation gratuite jusqu’à 24 h avant.'),cancel);
     }else card.append(el('p','Moins de 24 h : contacte Laura pour annuler et reporter ton rendez-vous (+5 €).'));
@@ -688,20 +729,21 @@ async function cancelAppointment(id){
  busy(true);
  try{
   await call('publicBookingCancel',{id,confirm:'yes'});
-  clearSlots();showResult('Rendez-vous annulé ♡');
+  clearSlots();void refreshPerk();showResult('Rendez-vous annulé ♡');
   try{await loadMine();}catch(e){if(!accessLost)msg('Rendez-vous annulé. Actualise ensuite tes rendez-vous.');}
  }catch(e){if(!accessLost)showResult(e.message);}
  finally{busy(false);}
 }
 $('reserve').onclick=async()=>{
  if(locked||!selected||!quoted)return;
- if(!confirm('Confirmer ce rendez-vous au tarif affiché ?'))return;
- const start_at=selected,expected_duration=String(quoted.duration),expected_price=String(quoted.price);
+ const net=net30(quoted),apply=net<quoted.price;
+ if(!confirm('Confirmer ce rendez-vous à '+money(net)+(apply?' (parrainage −30 % inclus)':'')+' ?'))return;
+ const start_at=selected,expected_duration=String(quoted.duration),expected_price=String(net);
  busy(true);msg('Réservation en cours…');let success=false;
  try{
-  await call('publicBookingCreate',{service_id:$('service').value,extra_ids:JSON.stringify(choices()),start_at,expected_duration,expected_price});
-  success=true;clearSlots();showResult('Rendez-vous confirmé ♡');
- }catch(e){clearSlots();if(!accessLost)showResult(e.message+' Vérifie « Mes rendez-vous » avant de réessayer.');}
+  await call('publicBookingCreate',{service_id:$('service').value,extra_ids:JSON.stringify(choices()),start_at,expected_duration,expected_price,...(apply?{use_referral:'yes'}:{})});
+  success=true;clearSlots();resetPerk();calculate();void refreshPerk();showResult('Rendez-vous confirmé ♡ '+money(net)+' à régler sur place'+(apply?' · Parrainage −30 % inclus':''));
+ }catch(e){clearSlots();if(!accessLost&&apply){resetPerk();calculate();void refreshPerk();}if(!accessLost)showResult(e.message+' Vérifie « Mes rendez-vous » avant de réessayer.');}
  finally{if(success){try{await loadMine();}catch(e){if(!accessLost)msg('Rendez-vous confirmé. Actualise ensuite tes rendez-vous.');}}busy(false);}
 };
 $('refreshMine').onclick=async()=>{if(locked)return;busy(true);try{await loadMine();}catch(e){msg(e.message)}finally{busy(false)}};
@@ -754,6 +796,7 @@ function clubScreen(key,initial=false){
  $('clubWelcome').hidden=key!=='navReserve';
  $('installShortcut').hidden=key!=='navReserve'||$('installPanel').hidden;
  if(key==='navPoses')void loadPoses(true);else clearGallery();
+ if(key==='navReserve')void refreshPerk();
  if(!initial){
   msg('');
   if(key==='navLoyalty')void loadLoyalty();
@@ -766,7 +809,7 @@ $('installShortcut').onclick=()=>{clubScreen('navAccount');$('installApp').click
 function renderReferral(box,code,rewards,visits){
  box.append(el('h3','Mon parrainage'),el('strong',rewards===0?'Aucune réduction disponible':rewards===1?'1 réduction de 30 % disponible':rewards+' réductions de 30 % disponibles'));
  box.append(el('p','Partage ton lien avec une amie. Dès qu’elle s’inscrit avec ton code et effectue sa première prestation payante, tu gagnes 30 % sur une prochaine prestation d’ongles ou de cils.'));
- box.append(el('p','Pour profiter de ta réduction de parrainage, pense à me demander de déduire les 30 % avant de régler ta prestation ♡'));
+ box.append(el('p','Coche « Utiliser mes 30 % » en réservant ou demande-moi la réduction avant de régler ta prestation ♡'));
  const note=el('p','Parrainages illimités. Une seule marraine par nouvelle cliente. Remises non cumulables. Les 10 € de fidélité sont utilisés en priorité.');note.className='hint';box.append(note);
  if(typeof code!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(code)){
    box.append(el('p','Ton code est indisponible. Demande à Laura de vérifier ta carte.'));return;
@@ -811,6 +854,7 @@ async function loadLoyalty(){
    card.append(stamps,el('p',visits===9?'Ta remise de 10 € est prête pour ta prochaine prestation ♡':'Encore '+(9-visits)+' tampon'+(visits===8?'':'s')+' pour profiter de 10 € de réduction sur ta 10ᵉ prestation.'));
    root.append(card);
    const box=el('div');box.className='loyaltyStat';renderReferral(box,d.referral,rewards,visits);root.append(box);
+   if(d.held_30>0)box.append(el('p',d.held_30===1?'Une remise de 30 % est déjà réservée pour un rendez-vous.':d.held_30+' remises de 30 % sont déjà réservées.'));
    const info=el('p','Laura met à jour tes tampons et tes récompenses.');info.className='hint';root.append(info);
  }catch(e){if(!accessLost)$('loyaltyContent').replaceChildren(el('p','Fidélité temporairement indisponible. Réessaie avec Actualiser.'));}
  finally{loyaltyLoading=false;$('refreshLoyalty').disabled=accessLost;}
