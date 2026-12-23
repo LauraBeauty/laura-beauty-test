@@ -329,6 +329,10 @@
     .client-card small { display:block; margin-top:5px; color:var(--rose); }
     .avatar { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; background:var(--fond); border-radius:50%; font-weight:bold; }
     .client-block { background:var(--blanc); border-radius:18px; padding:16px; margin:12px 0; overflow-wrap:anywhere; }
+    #referralTracker {text-align:left}
+    #referralCount {cursor:pointer;font-weight:700;padding:6px 0}
+    #referralRows article {border-top:1px solid #e8cfd9;padding:14px 0 6px}
+    #referralRows p {margin:6px 0 10px}
     .client-block h3 { margin:0 0 10px; font-size:16px; }
     .client-block p { font-size:14px; white-space:pre-wrap; }
     .stamps { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:12px 0; }
@@ -593,7 +597,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
       </header>
 
       <section class="drive-panel" id="agendaNotificationBanner" hidden>
-        <p>Un nouveau rendez-vous est peut-être arrivé ♡</p>
+        <p id="proNoticeText">Un nouveau rendez-vous est peut-être arrivé ♡</p>
         <button type="button" id="notificationOpenAgenda">Ouvrir mon agenda</button>
         <button type="button" class="secondary" id="notificationDismiss">Plus tard</button>
       </section>
@@ -964,6 +968,11 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
         <button class="secondary" id="loyaltyBack" onclick="showHome()">‹ Retour</button>
         <h2 id="loyaltyHeading">Fidélité ♡</h2>
         <p id="loyaltyStatus" role="status" aria-live="polite"></p>
+        <details id="referralTracker" class="client-block" hidden>
+          <summary id="referralCount">Parrainages</summary>
+          <p>Les 30 % sont crédités à la marraine après la première prestation payante de sa filleule. Si tu as déjà enregistré le paiement dans l’agenda, actualise la liste.</p>
+          <div id="referralRows"></div>
+        </details>
         <div class="client-toolbar"><input id="loyaltySearch" aria-label="Rechercher une carte" placeholder="Rechercher une carte"><button class="secondary" id="loyaltyRefresh">Actualiser</button></div>
         <p id="loyaltyAssociateHint" hidden>Associe une carte existante ou crée celle de cette cliente.</p>
         <form class="client-block" id="loyaltyCreateForm"><h3>Créer une carte</h3><label for="loyaltyCreateName">Prénom ou nom</label><input id="loyaltyCreateName" required maxlength="60"><button type="submit" class="primary" style="margin-top:10px">Créer la carte</button></form>
@@ -1153,12 +1162,13 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
         });
 
       window.scrollTo(0, 0);
-      if (new URL(location.href).searchParams.get('ouvrir') === 'agenda' || notificationAgendaRequested) {
+      const destination=noticeRequested||new URL(location.href).searchParams.get('ouvrir');
+      if (destination==='agenda'||destination==='parrainages') {
         const url = new URL(location.href);
         url.searchParams.delete('ouvrir');
         history.replaceState(null, '', url.href);
-        notificationAgendaRequested=false;
-        void showAgenda('alerts');
+        noticeRequested='';
+        openNotice(destination);
       }
     }
 
@@ -1188,21 +1198,32 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
     let pending = false;
     let view = 'home';
     let selected = null;
-    let notificationAgendaRequested=false;
-    function openAgendaFromPush(){
-      if(!connected){notificationAgendaRequested=true;return;}
-      if(!pending && view==='home'){void showAgenda('alerts');return;}
-      // Préserve les formulaires et les modifications non enregistrées.
+    let noticeRequested='',bannerDestination='agenda';
+    function openNotice(target){
+      el('agendaNotificationBanner').hidden=true;
+      if(target==='parrainages')void showLoyalty('',true);
+      else void showAgenda('alerts');
+    }
+    function openFromPush(target){
+      if(!connected){noticeRequested=target;return;}
+      if(!pending && view==='home'){openNotice(target);return;}
+      bannerDestination=target;
+      const referral=target==='parrainages';
+      el('proNoticeText').textContent=referral?'Nouvelle inscription parrainée ♡':'Un nouveau rendez-vous est peut-être arrivé ♡';
+      el('notificationOpenAgenda').textContent=referral?'Voir les parrainages':'Ouvrir mon agenda';
       el('agendaNotificationBanner').hidden=false;
     }
-    if(typeof navigator!=='undefined'&&navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{
-      if(e.data?.type==='LB_OPEN_AGENDA')openAgendaFromPush();
-    });
+    if(typeof navigator!=='undefined'&&navigator.serviceWorker?.addEventListener){
+      navigator.serviceWorker.addEventListener('message',e=>{
+        if(e.data?.type==='LB_OPEN_AGENDA')openFromPush('agenda');
+        if(e.data?.type==='LB_OPEN_REFERRALS')openFromPush('parrainages');
+      });
+      navigator.serviceWorker.getRegistration?.('./').then(r=>r?.update()).catch(()=>{});
+    }
     el('notificationOpenAgenda').onclick=()=>{
       if(!connected||pending)return;
-      if(view!=='home'&&!confirm('Ouvrir l’agenda ? Les modifications non enregistrées seront perdues.'))return;
-      el('agendaNotificationBanner').hidden=true;
-      void showAgenda('alerts');
+      if(view!=='home'&&!confirm('Changer de page ? Les modifications non enregistrées seront perdues.'))return;
+      openNotice(bannerDestination);
     };
     el('notificationDismiss').onclick=()=>{el('agendaNotificationBanner').hidden=true;};
 
@@ -2323,17 +2344,19 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
     // Native loyalty screen: one source of truth in the existing Beauty Club spreadsheet.
     let loyaltyCards=[],loyaltyReady=false,loyaltyClient='';
     const CARD_URL='https://script.google.com/macros/s/AKfycbzcPBSFSoGOjtwMgDS7LsXxLN5-021bScVqsMnmq1ezKE5OCOXrmQXlrNmKrBX_LAaw/exec?carte=';
-    function clearLoyalty(){loyaltyCards=[];loyaltyReady=false;loyaltyClient='';el('loyaltyResults').replaceChildren();el('loyaltyStatus').textContent='';el('loyaltyCreateName').value='';el('loyaltySearch').value='';}
-    async function showLoyalty(clientId=''){
+    function clearLoyalty(){loyaltyCards=[];loyaltyReady=false;loyaltyClient='';el('loyaltyResults').replaceChildren();el('referralRows').replaceChildren();el('referralTracker').hidden=true;el('loyaltyStatus').textContent='';el('loyaltyCreateName').value='';el('loyaltySearch').value='';}
+    async function showLoyalty(clientId='',openRefs=false){
       if(!connected||pending)return;
       const client=clientId?clients.find(c=>c.id===clientId):null;
       openExtraPanel('loyaltyPanel');
+      el('referralTracker').open=openRefs;
       loyaltyClient=client?.id||'';
       el('loyaltyHeading').textContent=client?'Fidélité • '+client.name:'Fidélité ♡';
       el('loyaltyCreateName').value=client?.name||'';
       el('loyaltyBack').onclick=async()=>{if(client){await showClients();if(connected)showClient(client.id);}else showHome();};
       el('loyaltyAssociateHint').hidden=!client;
       await refreshLoyalty();
+      if(openRefs&&view==='loyalty'&&loyaltyReady)el('referralTracker').scrollIntoView({block:'start'});
     }
     function assignLoyalty(data){
       if(!Array.isArray(data.cards))throw Error('Liste de cartes invalide.');
@@ -2342,16 +2365,42 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
     }
     async function refreshLoyalty(){
       if(!connected||pending||view!=='loyalty')return;
-      setPending(true);loyaltyReady=false;el('loyaltyFallback').hidden=true;el('loyaltyCreateForm').hidden=true;el('loyaltyResults').replaceChildren();el('loyaltyStatus').textContent='Chargement des cartes…';
-      try{assignLoyalty(await api('loyaltyList'));el('loyaltyStatus').textContent='';renderLoyalty();}
+      setPending(true);loyaltyReady=false;el('loyaltyFallback').hidden=true;el('loyaltyCreateForm').hidden=true;el('loyaltyResults').replaceChildren();el('referralRows').replaceChildren();el('referralTracker').hidden=true;el('loyaltyStatus').textContent='Chargement des cartes…';
+      try{assignLoyalty(await api('loyaltyList'));el('loyaltyStatus').textContent='';renderLoyalty(true);}
       catch(e){if(connected){el('loyaltyStatus').textContent=e.message||'Fidélité indisponible.';el('loyaltyFallback').hidden=false;}}
       finally{setPending(false);}
     }
-    function renderLoyalty(){
+    function renderReferrals(q,linked,initial){
+      const tracker=el('referralTracker'),root=el('referralRows');
+      root.replaceChildren();
+      const cards=new Map(loyaltyCards.map(c=>[c.id,c]));
+      const pairs=loyaltyCards.filter(c=>c.sponsor && c.sponsor!==c.id &&
+        (loyaltyClient?linked&&(linked.id===c.sponsor||linked.id===c.id):
+        [c,cards.get(c.sponsor)].some(x=>x&&x.name.toLocaleLowerCase('fr').includes(q))))
+        .sort((a,b)=>Number(a.credited)-Number(b.credited)||(b.joinedAt||0)-(a.joinedAt||0));
+      tracker.hidden=!!loyaltyClient&&!pairs.length;
+      const waiting=pairs.filter(c=>!c.credited).length;
+      el('referralCount').textContent='Parrainages • '+waiting+' en attente';
+      if(initial&&waiting)tracker.open=true;
+      if(!pairs.length)root.append(catalogNode('p',q?'Aucun parrainage trouvé.':'Aucune inscription parrainée pour le moment.'));
+      for(const child of pairs){
+        const parent=cards.get(child.sponsor),row=catalogNode('article');
+        row.append(catalogNode('strong','Filleule · '+child.name),catalogNode('p','Marraine · '+(parent?.name||'Carte introuvable')));
+        if(child.joinedAt&&Number.isFinite(new Date(child.joinedAt).getTime()))row.append(catalogNode('p','Inscrite le '+new Date(child.joinedAt).toLocaleDateString('fr-BE',{timeZone:'Europe/Brussels',dateStyle:'long'})));
+        row.append(catalogNode('p',child.credited?'30 % déjà crédités ♡':'En attente de la première prestation payante'));
+        if(parent&&child.credited===false)row.append(catalogButton('Valider les 30 %',()=>{
+          if(confirm(child.name+' a bien réglé sa première prestation ? Créditer 30 % à '+parent.name+' sans ajouter de tampon ?'))
+            return loyaltyMutate('loyaltyConfirmReferral',{card_id:child.id,sponsor:parent.id,paid:'yes'},'Parrainage validé • 30 % crédités à '+parent.name+' ♡');
+        }));
+        root.append(row);
+      }
+    }
+    function renderLoyalty(initial=false){
       if(!connected||view!=='loyalty'||!loyaltyReady)return;
       const root=el('loyaltyResults');root.replaceChildren();
       const q=el('loyaltySearch').value.trim().toLocaleLowerCase('fr');
       const linked=loyaltyClient?loyaltyCards.find(c=>c.pro_client_id===loyaltyClient):null;
+      renderReferrals(q,linked,initial===true);
       el('loyaltyCreateForm').hidden=!!linked;
       const matches=loyaltyCards.filter(c=>linked?linked.id===c.id:(!loyaltyClient||!c.pro_client_id)&&c.name.toLocaleLowerCase('fr').includes(q));
       for(const c of matches){
@@ -2387,7 +2436,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
             return loyaltyMutate('loyaltyAction',{card_id:c.id,kind,visits:c.visits,rewards:c.rewards},message);
           }));
         }
-        reward('Débloquer 30 %','give30','Ajouter une réduction de 30 % sans changer les tampons ? Le crédit automatique reste actif pour les futures premières prestations payantes.','Réduction ajoutée ♡');
+        reward('Débloquer 30 %','give30','Ajouter 30 % en plus, hors parrainage ? Pour une filleule inscrite, utilise « Valider les 30 % » dans Parrainages afin d’éviter un double crédit.','Réduction ajoutée ♡');
         if(c.rewards>0){
           if(c.visits<9)reward('Utiliser 30 %','referral','Confirmer que tu as appliqué les 30 % à l’encaissement ? Une réduction sera consommée et un tampon ajouté.','Réduction utilisée et tampon ajouté ♡');
           else referral.append(catalogNode('p','Utilise d’abord la remise de 10 €. Tes 30 % restent disponibles pour la visite suivante.'));
@@ -2412,7 +2461,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
       if(!connected||pending||view!=='loyalty'||!loyaltyReady)return;
       setPending(true);loyaltyReady=false;el('loyaltyStatus').textContent='Enregistrement…';
       try{assignLoyalty(await api(action,values));el('loyaltyStatus').textContent=message;renderLoyalty();}
-      catch(e){if(connected){el('loyaltyStatus').textContent=(e.message||'Opération impossible.')+' Actualise avant une nouvelle modification.';el('loyaltyResults').replaceChildren();}}
+      catch(e){if(connected){el('loyaltyStatus').textContent=(e.message||'Opération impossible.')+' Actualise avant une nouvelle modification.';el('loyaltyResults').replaceChildren();el('referralRows').replaceChildren();el('referralTracker').hidden=true;}}
       finally{setPending(false);}
     }
     el('loyaltyRefresh').onclick=refreshLoyalty;
