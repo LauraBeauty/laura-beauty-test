@@ -2036,7 +2036,12 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
         const status={planned:'Prévu',completed:'Terminé',cancelled:'Annulé'}[a.status]||a.status;
         card.append(catalogNode('h3',a.client_name||'Cliente'),catalogNode('div',agendaDisplay(a.start_at)+' – '+new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',hour:'2-digit',minute:'2-digit'}).format(end),'catalog-meta'));
         card.append(catalogNode('p',a.service+' • '+catalogDuration(a.duration_minutes)+' • '+catalogMoney(a.price_cents)));
-        for(const x of (agendaData.extras||[]).filter(x=>x.appointment_id===a.id))card.append(catalogNode('p','+ '+x.name));
+        const details=(agendaData.extras||[]).filter(x=>x.appointment_id===a.id);
+        const discounted=details.some(x=>x.extra_id==='lb-club-30'||x.extra_id==='lb-club-30-paid');
+        for(const x of details)if(!['lb-club-30','lb-club-30-paid'].includes(x.extra_id))card.append(catalogNode('p','+ '+x.name));
+        if(discounted){
+          card.append(catalogNode('strong',a.status==='planned'?'Parrainage −30 % inclus · À encaisser '+catalogMoney(a.price_cents):'Parrainage −30 % · '+(details.some(x=>x.extra_id==='lb-club-30-paid')?'Utilisé':'Restitué')));
+        }
         if(a.notes)card.append(catalogNode('p',a.notes));
         card.append(catalogNode('div',status,'catalog-state'));
         if(a.status==='planned'){
@@ -2046,7 +2051,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
             const payment=catalogNode('div',undefined,'history-actions');payment.hidden=true;
             const finish=paid=>{
               const note=paid?'Confirmer le paiement ? Si c’est sa première prestation payante, sa marraine recevra une réduction de 30 % une seule fois.':'Terminer sans paiement et sans crédit de parrainage ?';
-              if(confirm(note))return agendaAction('completeAppointment',{id:a.id,confirm:'yes',paid:paid?'yes':'no'});
+              if(confirm(discounted?(paid?'Confirmer le paiement de '+catalogMoney(a.price_cents)+' ? Les 30 % sont déjà déduits. La carte sera mise à jour.':'Terminer sans paiement et rendre les 30 % à la cliente ?'):note))return agendaAction('completeAppointment',{id:a.id,confirm:'yes',paid:paid?'yes':'no'});
             };
             const done=agendaButton('Terminer',()=>{done.hidden=true;payment.hidden=false;},true);
             if(Number(a.price_cents)>0)payment.append(agendaButton('Terminée et payée',()=>finish(true),true));
@@ -2132,8 +2137,8 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
     async function agendaAction(action,values){
       if(!connected||pending||!agendaReady)return;
       setPending(true);agendaMessage('Enregistrement…');
-      let saved=false,rewardPending=false;
-      try{const result=await api(action,values);saved=true;rewardPending=!!result.rewardPending;}
+      let saved=false,rewardPending=false,discountPending=false;
+      try{const result=await api(action,values);saved=true;rewardPending=!!result.rewardPending;discountPending=!!result.discountPending;}
       catch(e){if(connected)agendaMessage((e.message||'Modification impossible.')+' Actualise avant de réessayer.');}
       finally{setPending(false);}
       if(saved&&connected){
@@ -2143,6 +2148,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
           if(monthView||day<first||day>=addDays(first,7))el('agendaDate').value=day;
         }
         await loadAgenda();
+        if(discountPending&&connected)alert('Rendez-vous mis à jour. Ouvre Fidélité pour synchroniser la remise avant toute modification manuelle.');
         if(rewardPending&&connected)alert('Prestation enregistrée. Le crédit de parrainage n’a pas pu être confirmé. Vérifie la carte de la marraine dans Fidélité avant de débloquer une réduction.');
       }
     }
@@ -2429,6 +2435,7 @@ dialog.clubLetter{max-height:82vh;max-height:82dvh;overflow-y:auto;overscroll-be
         }));box.append(actions);
         const referral=catalogNode('div',undefined,'referral-management');
         referral.append(catalogNode('strong','Parrainage · 30 %'),catalogNode('p',c.rewards===0?'Aucune réduction disponible':c.rewards===1?'1 réduction disponible':c.rewards+' réductions disponibles'));
+        if(c.held_30>0)referral.append(catalogNode('p','Déjà déduit sur '+c.held_30+' rendez-vous. Valide le paiement dans l’agenda.'));
         const tools=catalogNode('div',undefined,'client-toolbar');
         function reward(title,kind,prompt,message){
           tools.append(catalogButton(title,()=>{
